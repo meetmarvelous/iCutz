@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "iCutz",
+    "slug": "icutz",
+    "scheme": "icutz",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mainbarbers.icutz"
+    },
+    "android": {
+      "package": "com.mainbarbers.icutz",
+      "softwareKeyboardLayoutMode": "resize",
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow iCutz to access your photos to upload your profile picture or KYC verification ID."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
