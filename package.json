@@ -1,0 +1,16 @@
+{
+  "name": "icutz-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm -r --if-present build",
+    "mobile": "pnpm --filter @icutz/mobile start",
+    "admin": "pnpm --filter @icutz/admin dev",
+    "api": "pnpm --filter @icutz/api start:dev"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  }
+}
