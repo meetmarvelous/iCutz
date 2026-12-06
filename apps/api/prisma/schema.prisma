@@ -1,0 +1,313 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CLIENT
+  BARBER_PENDING
+  BARBER_VERIFIED
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum KycStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+enum BookingStatus {
+  PAYMENT_PENDING
+  PAYMENT_FAILED
+  EXPIRED
+  PENDING_ACCEPTANCE
+  CONFIRMED
+  DECLINED
+  AUTO_EXPIRED
+  IN_PROGRESS
+  COMPLETED
+  DISPUTED
+  CANCELLED_BY_CLIENT
+  CANCELLED_BY_BARBER
+  NO_SHOW
+  RESOLVED_REFUND
+  RESOLVED_PAYOUT
+}
+
+enum ServiceDeliveryMode {
+  SALON
+  HOME
+}
+
+enum PaymentGateway {
+  PAYSTACK
+  FLUTTERWAVE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  PARTIAL_REFUND
+}
+
+enum PayoutStatus {
+  PENDING_CLEARANCE
+  CLEARED
+  PAID
+  FROZEN
+}
+
+model User {
+  id              String        @id @default(cuid())
+  email           String        @unique
+  phoneE164       String        @unique
+  passwordHash    String
+  fullName        String
+  role            UserRole      @default(CLIENT)
+  status          AccountStatus @default(ACTIVE)
+  tokenVersion    Int           @default(0)
+  isPhoneVerified Boolean       @default(false)
+  fcmToken        String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  barberProfile BarberProfile?
+  clientBookings Booking[]     @relation("ClientBookings")
+  reviews        Review[]      @relation("ClientReviews")
+}
+
+model OtpVerification {
+  id         String    @id @default(cuid())
+  identifier String
+  purpose    String    // PHONE_VERIFY | PASSWORD_RESET
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([identifier, purpose])
+}
+
+model City {
+  id                       String          @id @default(cuid())
+  name                     String          @unique
+  areas                    String[]
+  isActive                 Boolean         @default(true)
+  defaultHomeSurchargeKobo Int             @default(150000)
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+  barbers                  BarberProfile[]
+}
+
+model ServiceCatalog {
+  id              String        @id @default(cuid())
+  name            String
+  category        String
+  description     String
+  basePriceKobo   Int
+  durationMinutes Int
+  isActive        Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  barberServices  BarberService[]
+}
+
+model PlatformSetting {
+  id                  String   @id @default("global")
+  globalCommissionBps Int      @default(1500)
+  updatedAt           DateTime @updatedAt
+}
+
+model BarberProfile {
+  id                       String    @id @default(cuid())
+  userId                   String    @unique
+  bio                      String
+  photoObjectKey           String?
+  cityId                   String
+  neighbourhood            String
+  salonAddress             String
+  serviceRadiusKm          Int       @default(10)
+  homeServiceSurchargeKobo Int       @default(150000)
+  isAvailableOnline        Boolean   @default(true)
+  kycStatus                KycStatus @default(DRAFT)
+  rejectionReason          String?
+  govIdType                String?
+  govIdObjectKey           String?
+  bankCode                 String?
+  bankName                 String?
+  accountNumber            String?
+  accountNameVerified      String?
+  commissionOverrideBps    Int?
+  rollingRating            Float     @default(5.0)
+  completedJobsCount       Int       @default(0)
+  suspendedUntil           DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  user              User                   @relation(fields: [userId], references: [id])
+  city              City                   @relation(fields: [cityId], references: [id])
+  services          BarberService[]
+  availabilityRules AvailabilityRule[]
+  blockOffs         AvailabilityBlockOff[]
+  bookings          Booking[]              @relation("BarberBookings")
+  strikes           BarberStrike[]
+  reviews           Review[]               @relation("BarberReviews")
+}
+
+model BarberService {
+  barberId  String
+  serviceId String
+  barber    BarberProfile  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  service   ServiceCatalog @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([barberId, serviceId])
+}
+
+model AvailabilityRule {
+  id        String        @id @default(cuid())
+  barberId  String
+  dayOfWeek Int
+  isOpen    Boolean       @default(true)
+  startTime String
+  endTime   String
+  barber    BarberProfile @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@unique([barberId, dayOfWeek])
+}
+
+model AvailabilityBlockOff {
+  id       String        @id @default(cuid())
+  barberId String
+  startAt  DateTime
+  endAt    DateTime
+  reason   String?
+  barber   BarberProfile @relation(fields: [barberId], references: [id], onDelete: Cascade)
+}
+
+model Booking {
+  id                     String              @id @default(cuid())
+  referenceCode          String              @unique
+  clientId               String
+  barberId               String
+  deliveryMode           ServiceDeliveryMode
+  city                   String
+  neighbourhood          String
+  salonAddressSnapshot   String?
+  homeStreetAddress      String?
+  homeLandmark           String?
+  slotStartAt            DateTime
+  slotEndAt              DateTime
+  totalDurationMinutes   Int
+  serviceBaseTotalKobo   Int
+  homeServiceFeeKobo     Int
+  totalPaidKobo          Int
+  commissionBpsSnapshot  Int
+  platformCommissionKobo Int
+  barberNetKobo          Int
+  status                 BookingStatus       @default(PAYMENT_PENDING)
+  checkInPin             String?
+  paymentGateway         PaymentGateway      @default(PAYSTACK)
+  idempotencyKey         String              @unique
+  slotLockExpiresAt      DateTime?
+  slaExpiresAt           DateTime?
+  completedAt            DateTime?
+  payoutClearedAt        DateTime?
+  payoutStatus           PayoutStatus        @default(PENDING_CLEARANCE)
+  payoutBatchId          String?
+  rejectionReason        String?
+  disputeReason          String?
+  disputeResolutionNote  String?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+
+  client       User                 @relation("ClientBookings", fields: [clientId], references: [id])
+  barber       BarberProfile        @relation("BarberBookings", fields: [barberId], references: [id])
+  items        BookingServiceItem[]
+  transactions PaymentTransaction[]
+  review       Review?
+  payoutBatch  PayoutBatch?         @relation(fields: [payoutBatchId], references: [id])
+
+  @@index([barberId, slotStartAt, status])
+  @@index([status, slotLockExpiresAt])
+  @@index([status, slaExpiresAt])
+}
+
+model BookingServiceItem {
+  id                      String  @id @default(cuid())
+  bookingId               String
+  serviceId               String
+  nameSnapshot            String
+  priceKoboSnapshot       Int
+  durationMinutesSnapshot Int
+  booking                 Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model PaymentTransaction {
+  id                String         @id @default(cuid())
+  bookingId         String
+  gateway           PaymentGateway
+  reference         String         @unique
+  idempotencyKey    String         @unique
+  amountKobo        Int
+  refundAmountKobo  Int            @default(0)
+  status            PaymentStatus  @default(PENDING)
+  rawWebhookPayload Json?
+  verifiedAt        DateTime?
+  createdAt         DateTime       @default(now())
+  booking           Booking        @relation(fields: [bookingId], references: [id])
+}
+
+model BarberStrike {
+  id        String        @id @default(cuid())
+  barberId  String
+  bookingId String?
+  reason    String
+  createdAt DateTime      @default(now())
+  barber    BarberProfile @relation(fields: [barberId], references: [id])
+}
+
+model Review {
+  id        String        @id @default(cuid())
+  bookingId String        @unique
+  barberId  String
+  clientId  String
+  rating    Int
+  comment   String
+  createdAt DateTime      @default(now())
+  booking   Booking       @relation(fields: [bookingId], references: [id])
+  barber    BarberProfile @relation("BarberReviews", fields: [barberId], references: [id])
+  client    User          @relation("ClientReviews", fields: [clientId], references: [id])
+}
+
+model PayoutBatch {
+  id                String    @id @default(cuid())
+  referenceCode     String    @unique
+  totalKobo         Int
+  markedPaidByAdmin String
+  markedPaidAt      DateTime  @default(now())
+  bookings          Booking[]
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  eventName String
+  userId    String?
+  bookingId String?
+  city      String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([eventName, createdAt])
+}
