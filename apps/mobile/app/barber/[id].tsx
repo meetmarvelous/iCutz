@@ -3,7 +3,7 @@ import { Image, Modal, Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft, BadgeCheck, Check, Star } from 'lucide-react-native';
 import { formatDurationMinutes, formatNairaFromKobo, sumServiceDurationsMinutes } from '@icutz/shared';
-import { AppButton, IconButton, ScreenShell, StatusBadge } from '@/components/ui';
+import { AppButton, AppHeader, FilterBar, ScreenShell, StatusBadge } from '@/components/ui';
 import { getBarberAvatarSource } from '@/lib/avatars';
 import { useAppStore } from '@/store/app-store';
 
@@ -88,12 +88,18 @@ export default function BarberProfileScreen() {
   return (
     <ScreenShell
       header={
-        <View className="px-5 pt-4 pb-2 flex-row items-center justify-between">
-          <IconButton accessibilityLabel="Go back" onPress={() => router.back()}>
-            <ArrowLeft size={20} color="#111111" />
-          </IconButton>
-          <Text className="font-medium text-xs text-on-surface-variant">Steps 1–3 of 6</Text>
-        </View>
+        <AppHeader
+          showBack
+          title={barber.fullName}
+          rightSlot={
+            <Text
+              className="font-medium text-xs text-on-surface-variant"
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
+              Steps 1–3 of 6
+            </Text>
+          }
+        />
       }
       footer={
         <View className="px-5 py-3 flex-row items-center justify-between gap-4">
@@ -212,7 +218,7 @@ export default function BarberProfileScreen() {
           <Text className="font-semibold text-lg text-on-surface">Available Slots</Text>
         </View>
 
-        <View className="flex-row gap-2 px-5">
+        <FilterBar>
           {UPCOMING_DATES.map((d) => {
             const active = selectedDateId === d.id;
             return (
@@ -221,7 +227,7 @@ export default function BarberProfileScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 onPress={() => setSelectedDateId(d.id)}
-                className={`flex-1 items-center justify-center rounded-md py-2.5 border ${
+                className={`shrink-0 min-w-[64px] items-center justify-center rounded-md py-2.5 px-3 border ${
                   active ? 'bg-primary border-primary' : 'bg-surface-container border-outline'
                 }`}
               >
@@ -239,7 +245,7 @@ export default function BarberProfileScreen() {
               </Pressable>
             );
           })}
-        </View>
+        </FilterBar>
 
         <View className="px-5 flex-row flex-wrap gap-2">
           {barber.availableSlots.map((slot) => {

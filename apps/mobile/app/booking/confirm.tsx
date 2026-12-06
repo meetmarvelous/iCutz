@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Image, Modal, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, BadgeCheck, Calendar, CheckCircle2, Lock, MapPin, ShieldCheck, X } from 'lucide-react-native';
+import { BadgeCheck, Calendar, CheckCircle2, Lock, MapPin, ShieldCheck, X } from 'lucide-react-native';
 import {
   calculateBookingPricing,
   createBookingSchema,
@@ -14,6 +14,7 @@ import {
 } from '@icutz/shared';
 import {
   AppButton,
+  AppHeader,
   IconButton,
   ScreenShell,
   SegmentedTabs,
@@ -137,20 +138,18 @@ export default function ConfirmBookingScreen() {
   return (
     <ScreenShell
       header={
-        <View className="px-5 pt-4 pb-3 flex-row items-center justify-between gap-3">
-          <View className="flex-row items-center gap-3">
-            <IconButton accessibilityLabel="Go back" onPress={() => router.back()}>
-              <ArrowLeft size={20} color="#111111" />
-            </IconButton>
-            <Text className="font-semibold text-lg text-on-surface">Confirm Booking</Text>
-          </View>
-          <Text
-            className="font-medium text-xs text-on-surface-variant"
-            style={{ fontVariant: ['tabular-nums'] }}
-          >
-            Step 5 of 6
-          </Text>
-        </View>
+        <AppHeader
+          showBack
+          title="Confirm Booking"
+          rightSlot={
+            <Text
+              className="font-medium text-xs text-on-surface-variant"
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
+              Step 5 of 6
+            </Text>
+          }
+        />
       }
       footer={
         receiptRef ? null : (

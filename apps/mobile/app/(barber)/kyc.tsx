@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, CheckCircle2, UploadCloud } from 'lucide-react-native';
 import { barberKycSubmitSchema, koboToNaira, nairaToKobo } from '@icutz/shared';
-import { AppButton, Chip, ScreenShell, StatusBadge, TextField } from '@/components/ui';
+import { AppButton, AppHeader, Chip, FilterBar, ScreenShell, StatusBadge, TextField } from '@/components/ui';
 import { useAppStore } from '@/store/app-store';
 
 const RADIUS_OPTIONS = [5, 10, 15, 25];
@@ -123,15 +123,19 @@ export default function BarberKycScreen() {
   return (
     <ScreenShell
       header={
-        <View className="px-5 pt-4 pb-3 gap-3">
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="font-semibold text-xl text-on-surface">Complete Your Profile</Text>
-            <StatusBadge label={statusLabel} tone={statusTone} />
-          </View>
-          <View className="w-full h-1.5 rounded-full bg-surface-container-low overflow-hidden">
-            <View className="w-3/4 h-full rounded-full bg-primary" />
-          </View>
-        </View>
+        <AppHeader
+          showBack
+          title="Barber Verification"
+          subtitle="Complete your KYC profile"
+          rightSlot={<StatusBadge label={statusLabel} tone={statusTone} />}
+          bottomSlot={
+            <FilterBar variant="padded">
+              <View className="w-full h-1.5 rounded-full bg-surface-container-low overflow-hidden">
+                <View className="w-3/4 h-full rounded-full bg-primary" />
+              </View>
+            </FilterBar>
+          }
+        />
       }
       footer={
         <View className="px-5 py-4 gap-2">

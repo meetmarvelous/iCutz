@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { otpVerifySchema } from '@icutz/shared';
-import { AppButton, IconButton, OtpCodeInput, ScreenShell } from '@/components/ui';
+import { AppButton, AppHeader, OtpCodeInput, ScreenShell } from '@/components/ui';
 import { useAppStore } from '@/store/app-store';
 
 export default function OtpVerificationScreen() {
@@ -43,13 +43,7 @@ export default function OtpVerificationScreen() {
 
   return (
     <ScreenShell
-      header={
-        <View className="px-5 pt-4 pb-2 flex-row items-center">
-          <IconButton accessibilityLabel="Go back" onPress={() => router.back()}>
-            <ArrowLeft size={20} color="#111111" />
-          </IconButton>
-        </View>
-      }
+      header={<AppHeader showBack title="Phone Verification" />}
       footer={
         <View className="px-5 py-4">
           <AppButton label="Verify" disabled={code.length !== 6} onPress={handleVerify} />

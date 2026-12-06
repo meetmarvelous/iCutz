@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { Info, Plus, X } from 'lucide-react-native';
-import { AppButton, IconButton, ScreenShell, TextField } from '@/components/ui';
+import { AppButton, AppHeader, IconButton, ScreenShell, TextField } from '@/components/ui';
 import { useAppStore } from '@/store/app-store';
 
 const TIME_SLOTS = ['08:00 AM', '09:00 AM', '10:00 AM', '12:00 PM', '05:00 PM', '06:00 PM', '07:00 PM', '08:00 PM'];
@@ -61,17 +61,20 @@ export default function BarberScheduleScreen() {
   return (
     <ScreenShell
       header={
-        <View className="px-5 pt-4 pb-3 flex-row items-center justify-between gap-2">
-          <Text className="font-bold text-2xl text-on-surface">Working Hours</Text>
-          <AppButton
-            label="Block Time Off"
-            variant="secondary"
-            size="sm"
-            fullWidth={false}
-            leftIcon={<Plus size={14} color="#111111" />}
-            onPress={() => setBlockModalOpen(true)}
-          />
-        </View>
+        <AppHeader
+          title="Working Hours"
+          subtitle="Weekly availability & block-offs"
+          rightSlot={
+            <AppButton
+              label="Block Time"
+              variant="secondary"
+              size="sm"
+              fullWidth={false}
+              leftIcon={<Plus size={14} color="#111111" />}
+              onPress={() => setBlockModalOpen(true)}
+            />
+          }
+        />
       }
       footer={
         <View className="px-5 py-4 gap-2">
@@ -83,7 +86,7 @@ export default function BarberScheduleScreen() {
           <AppButton label="Save Schedule" onPress={handleSave} />
         </View>
       }
-      contentContainerClassName="px-5 pt-2 pb-6 gap-6"
+      contentContainerClassName="px-5 pt-4 pb-6 gap-6"
     >
       <View className="bg-surface-container border border-outline rounded-md p-3.5 flex-row items-start gap-2.5">
         <Info size={16} color="#6B7280" />

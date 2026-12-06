@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { CheckCircle2, Lock, Star } from 'lucide-react-native';
 import { formatNairaFromKobo } from '@icutz/shared';
-import { ScreenShell, StatusBadge } from '@/components/ui';
+import { AppHeader, ScreenShell, StatusBadge } from '@/components/ui';
 import { useAppStore } from '@/store/app-store';
 
 export default function BarberEarningsScreen() {
@@ -21,12 +21,8 @@ export default function BarberEarningsScreen() {
 
   return (
     <ScreenShell
-      header={
-        <View className="px-5 pt-4 pb-3">
-          <Text className="font-bold text-2xl text-on-surface">Earnings & Reviews</Text>
-        </View>
-      }
-      contentContainerClassName="px-5 pt-2 pb-8 gap-6"
+      header={<AppHeader title="Earnings & Reviews" subtitle="Payouts and client feedback" />}
+      contentContainerClassName="px-5 pt-4 pb-8 gap-6"
     >
       {/* Earnings Summary */}
       <View className="bg-surface-container border border-outline rounded-md p-4 gap-4">

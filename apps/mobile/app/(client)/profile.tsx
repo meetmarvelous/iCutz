@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BadgeCheck, LogOut, Scissors, ShieldCheck } from 'lucide-react-native';
-import { AppButton, ScreenShell, StatusBadge } from '@/components/ui';
+import { AppButton, AppHeader, ScreenShell, StatusBadge } from '@/components/ui';
 import { useAppStore } from '@/store/app-store';
 
 export default function ClientProfileScreen() {
@@ -11,12 +11,8 @@ export default function ClientProfileScreen() {
 
   return (
     <ScreenShell
-      header={
-        <View className="px-5 pt-4 pb-3">
-          <Text className="font-bold text-2xl text-on-surface">Profile</Text>
-        </View>
-      }
-      contentContainerClassName="px-5 pt-2 pb-8 gap-5"
+      header={<AppHeader title="Profile" subtitle="Account & app preferences" />}
+      contentContainerClassName="px-5 pt-4 pb-8 gap-5"
     >
       <View className="bg-surface-container border border-outline rounded-md p-4 gap-3">
         <View className="flex-row items-center justify-between">

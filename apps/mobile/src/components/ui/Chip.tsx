@@ -16,7 +16,7 @@ export function Chip({ label, selected = false, onPress, leftIcon }: ChipProps) 
       onPress={onPress}
       hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
       style={({ pressed }) => (pressed ? { opacity: 0.85 } : undefined)}
-      className={`flex-row items-center gap-1.5 rounded-full px-4 py-2 border ${
+      className={`shrink-0 min-h-[36px] flex-row items-center justify-center gap-1.5 rounded-full px-4 py-2 border ${
         selected
           ? 'bg-primary border-primary'
           : 'bg-surface-container border-outline'
@@ -25,7 +25,8 @@ export function Chip({ label, selected = false, onPress, leftIcon }: ChipProps) 
       {leftIcon}
       <Text
         numberOfLines={1}
-        className={`font-medium text-xs ${selected ? 'text-on-primary' : 'text-on-surface'}`}
+        className={`text-xs ${selected ? 'text-on-primary' : 'text-on-surface'}`}
+        style={{ fontFamily: 'PlusJakartaSans_500Medium' }}
       >
         {label}
       </Text>

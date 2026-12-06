@@ -3,7 +3,7 @@ import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BadgeCheck, Bell, ChevronDown, MapPin, Star, X } from 'lucide-react-native';
 import { formatNairaFromKobo } from '@icutz/shared';
-import { AppButton, Chip, EmptyState, IconButton, ScreenShell } from '@/components/ui';
+import { AppButton, AppHeader, Chip, EmptyState, FilterBar, IconButton, ScreenShell } from '@/components/ui';
 import { getBarberAvatarSource } from '@/lib/avatars';
 import { useAppStore } from '@/store/app-store';
 
@@ -62,62 +62,75 @@ export default function ClientExploreScreen() {
     <ScreenShell
       edges={['top', 'left', 'right']}
       header={
-        <View className="px-5 pt-4 pb-3 flex-row items-center justify-between gap-3">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Change city and area"
-            onPress={() => setCityModalOpen(true)}
-            hitSlop={6}
-            style={({ pressed }) => (pressed ? { opacity: 0.8 } : undefined)}
-            className="flex-row items-center gap-2 rounded-full bg-surface-container border border-outline px-3.5 py-2"
-          >
-            <MapPin size={15} color="#B45309" />
-            <Text className="font-medium text-sm text-on-surface">
-              {selectedCityName}, {selectedAreaName}
-            </Text>
-            <ChevronDown size={15} color="#6B7280" />
-          </Pressable>
+        <AppHeader
+          title="Explore"
+          subtitle="Verified barbers near you"
+          rightSlot={
+            <View className="flex-row items-center gap-2">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Change city and area"
+                onPress={() => setCityModalOpen(true)}
+                hitSlop={6}
+                style={({ pressed }) => (pressed ? { opacity: 0.8 } : undefined)}
+                className="min-h-[38px] flex-row items-center gap-1.5 rounded-full bg-surface-container border border-outline px-3 py-1.5"
+              >
+                <MapPin size={14} color="#B45309" />
+                <Text
+                  numberOfLines={1}
+                  className="text-xs text-on-surface"
+                  style={{ fontFamily: 'PlusJakartaSans_500Medium' }}
+                >
+                  {selectedCityName}, {selectedAreaName}
+                </Text>
+                <ChevronDown size={14} color="#6B7280" />
+              </Pressable>
 
-          <IconButton accessibilityLabel="Notifications" onPress={() => setAlertsOpen(true)}>
-            <Bell size={18} color="#111111" />
-          </IconButton>
-        </View>
+              <IconButton accessibilityLabel="Notifications" onPress={() => setAlertsOpen(true)}>
+                <Bell size={18} color="#111111" />
+              </IconButton>
+            </View>
+          }
+          bottomSlot={
+            <FilterBar>
+              <Chip
+                label="All Services"
+                selected={activeFilter === 'all' && !selectedServiceId}
+                onPress={() => {
+                  setActiveFilter('all');
+                  setSelectedServiceId(null);
+                }}
+              />
+              <Chip
+                label="Location"
+                selected={activeFilter === 'location'}
+                onPress={() => setActiveFilter(activeFilter === 'location' ? 'all' : 'location')}
+              />
+              <Chip
+                label="Availability"
+                selected={activeFilter === 'availability'}
+                onPress={() =>
+                  setActiveFilter(activeFilter === 'availability' ? 'all' : 'availability')
+                }
+              />
+              <Chip
+                label="Rating 4.8+"
+                selected={activeFilter === 'rating'}
+                onPress={() => setActiveFilter(activeFilter === 'rating' ? 'all' : 'rating')}
+                leftIcon={
+                  <Star
+                    size={13}
+                    color={activeFilter === 'rating' ? '#FFFFFF' : '#B45309'}
+                    fill="#B45309"
+                  />
+                }
+              />
+            </FilterBar>
+          }
+        />
       }
-      contentContainerClassName="pb-6 gap-7"
+      contentContainerClassName="pt-4 pb-6 gap-7"
     >
-      {/* Horizontal Filter Chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
-      >
-        <Chip
-          label="All Services"
-          selected={activeFilter === 'all' && !selectedServiceId}
-          onPress={() => {
-            setActiveFilter('all');
-            setSelectedServiceId(null);
-          }}
-        />
-        <Chip
-          label="Location"
-          selected={activeFilter === 'location'}
-          onPress={() => setActiveFilter(activeFilter === 'location' ? 'all' : 'location')}
-        />
-        <Chip
-          label="Availability"
-          selected={activeFilter === 'availability'}
-          onPress={() => setActiveFilter(activeFilter === 'availability' ? 'all' : 'availability')}
-        />
-        <Chip
-          label="Rating 4.8+"
-          selected={activeFilter === 'rating'}
-          onPress={() => setActiveFilter(activeFilter === 'rating' ? 'all' : 'rating')}
-          leftIcon={<Star size={14} color={activeFilter === 'rating' ? '#FFFFFF' : '#B45309'} fill="#B45309" />}
-        />
-      </ScrollView>
-
       {/* Horizontal Services Strip */}
       <View className="gap-3">
         <View className="px-5">
@@ -127,7 +140,8 @@ export default function ClientExploreScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={{ paddingHorizontal: 20, gap: 12, alignItems: 'stretch' }}
         >
           {services.map((svc) => {
             const isSelected = selectedServiceId === svc.id;

@@ -1,4 +1,6 @@
 export * from './AppButton';
+export * from './AppHeader';
+export * from './FilterBar';
 export * from './IconButton';
 export * from './TextField';
 export * from './OtpCodeInput';

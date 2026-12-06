@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react-native';
 import { passwordResetConfirmSchema, passwordResetRequestSchema } from '@icutz/shared';
-import { AppButton, IconButton, OtpCodeInput, ScreenShell, TextField } from '@/components/ui';
+import { AppButton, AppHeader, OtpCodeInput, ScreenShell, TextField } from '@/components/ui';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -35,14 +35,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <ScreenShell
-      header={
-        <View className="px-5 pt-4 pb-2 flex-row items-center gap-3">
-          <IconButton accessibilityLabel="Go back" onPress={() => router.back()}>
-            <ArrowLeft size={20} color="#111111" />
-          </IconButton>
-          <Text className="font-semibold text-lg text-on-surface">Reset Password</Text>
-        </View>
-      }
+      header={<AppHeader showBack title="Reset Password" />}
       contentContainerClassName="px-5 pt-4 pb-8 gap-6"
     >
       {step === 'REQUEST' ? (

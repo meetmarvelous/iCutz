@@ -9,6 +9,7 @@ import {
 } from '@icutz/shared';
 import {
   AppButton,
+  AppHeader,
   BottomSheetModal,
   Chip,
   EmptyState,
@@ -102,30 +103,35 @@ export default function BarberStudioScreen() {
   return (
     <ScreenShell
       header={
-        <View className="px-5 pt-4 pb-3 flex-row items-center justify-between gap-3">
-          <Text className="font-bold text-2xl text-on-surface">Barber Studio</Text>
-
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityState={{ checked: barberIsOnline }}
-            accessibilityLabel="Toggle availability status"
-            onPress={toggleBarberOnline}
-            className="flex-row items-center gap-2 rounded-full bg-surface-container border border-outline pl-3 pr-1.5 py-1.5"
-          >
-            <Text className="font-medium text-xs text-on-surface">
-              {barberIsOnline ? 'Available' : 'Offline'}
-            </Text>
-            <View
-              className={`w-10 h-6 rounded-full justify-center px-1 ${
-                barberIsOnline ? 'bg-primary items-end' : 'bg-surface-container-high items-start'
-              }`}
+        <AppHeader
+          title="Barber Studio"
+          subtitle="Incoming requests & active jobs"
+          rightSlot={
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityState={{ checked: barberIsOnline }}
+              accessibilityLabel="Toggle availability status"
+              onPress={toggleBarberOnline}
+              className="flex-row items-center gap-2 rounded-full bg-surface-container border border-outline pl-3 pr-1.5 py-1.5"
             >
-              <View className="w-4 h-4 rounded-full bg-on-primary" />
-            </View>
-          </Pressable>
-        </View>
+              <Text
+                className="text-xs text-on-surface"
+                style={{ fontFamily: 'PlusJakartaSans_500Medium' }}
+              >
+                {barberIsOnline ? 'Available' : 'Offline'}
+              </Text>
+              <View
+                className={`w-10 h-6 rounded-full justify-center px-1 ${
+                  barberIsOnline ? 'bg-primary items-end' : 'bg-surface-container-high items-start'
+                }`}
+              >
+                <View className="w-4 h-4 rounded-full bg-on-primary" />
+              </View>
+            </Pressable>
+          }
+        />
       }
-      contentContainerClassName="px-5 pt-2 pb-6 gap-7"
+      contentContainerClassName="px-5 pt-4 pb-6 gap-7"
     >
       {isPendingKyc ? (
         <View className="bg-accent-container border border-outline rounded-md p-4 gap-3">

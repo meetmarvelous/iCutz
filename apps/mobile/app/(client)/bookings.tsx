@@ -10,9 +10,10 @@ import {
 } from '@icutz/shared';
 import {
   AppButton,
+  AppHeader,
   BottomSheetModal,
   EmptyState,
-  IconButton,
+  FilterBar,
   ScreenShell,
   SegmentedTabs,
   StatusBadge,
@@ -110,20 +111,25 @@ export default function ClientBookingsScreen() {
   return (
     <ScreenShell
       header={
-        <View className="px-5 pt-4 pb-3 gap-4">
-          <Text className="font-bold text-2xl text-on-surface">My Bookings</Text>
-          <SegmentedTabs
-            accessibilityLabel="Booking filter"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 'upcoming', label: 'Upcoming' },
-              { value: 'history', label: 'History' },
-            ]}
-          />
-        </View>
+        <AppHeader
+          title="My Bookings"
+          subtitle="Upcoming sessions and history"
+          bottomSlot={
+            <FilterBar variant="padded">
+              <SegmentedTabs
+                accessibilityLabel="Booking filter"
+                value={tab}
+                onChange={setTab}
+                options={[
+                  { value: 'upcoming', label: 'Upcoming' },
+                  { value: 'history', label: 'History' },
+                ]}
+              />
+            </FilterBar>
+          }
+        />
       }
-      contentContainerClassName="px-5 pt-2 pb-6 gap-5"
+      contentContainerClassName="px-5 pt-4 pb-6 gap-5"
     >
       {cancelNotice ? (
         <View className="bg-surface-container border border-outline rounded-md p-3.5 flex-row items-center justify-between gap-2">

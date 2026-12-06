@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BadgeCheck, FileCheck2, LogOut, UserCheck } from 'lucide-react-native';
-import { AppButton, ScreenShell, StatusBadge } from '@/components/ui';
+import { AppButton, AppHeader, ScreenShell, StatusBadge } from '@/components/ui';
 import { getBarberAvatarSource } from '@/lib/avatars';
 import { useAppStore } from '@/store/app-store';
 
@@ -12,12 +12,8 @@ export default function BarberProfileScreen() {
 
   return (
     <ScreenShell
-      header={
-        <View className="px-5 pt-4 pb-3">
-          <Text className="font-bold text-2xl text-on-surface">Barber Profile</Text>
-        </View>
-      }
-      contentContainerClassName="px-5 pt-2 pb-8 gap-5"
+      header={<AppHeader title="Barber Profile" subtitle="Verification & account settings" />}
+      contentContainerClassName="px-5 pt-4 pb-8 gap-5"
     >
       <View className="bg-surface-container border border-outline rounded-md p-4 flex-row items-center gap-4">
         <Image
