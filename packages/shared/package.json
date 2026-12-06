@@ -1,0 +1,57 @@
+{
+  "name": "@icutz/shared",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "react-native": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./theme": {
+      "types": "./src/theme.ts",
+      "react-native": "./src/theme.ts",
+      "default": "./dist/theme.js"
+    },
+    "./types": {
+      "types": "./src/types.ts",
+      "react-native": "./src/types.ts",
+      "default": "./dist/types.js"
+    },
+    "./state-machine": {
+      "types": "./src/state-machine.ts",
+      "react-native": "./src/state-machine.ts",
+      "default": "./dist/state-machine.js"
+    },
+    "./finance": {
+      "types": "./src/finance.ts",
+      "react-native": "./src/finance.ts",
+      "default": "./dist/finance.js"
+    },
+    "./schemas": {
+      "types": "./src/schemas.ts",
+      "react-native": "./src/schemas.ts",
+      "default": "./dist/schemas.js"
+    },
+    "./formatters": {
+      "types": "./src/formatters.ts",
+      "react-native": "./src/formatters.ts",
+      "default": "./dist/formatters.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.2"
+  }
+}
