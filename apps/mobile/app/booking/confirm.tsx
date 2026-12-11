@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Image, Modal, Text, View } from 'react-native';
+import { Image, Linking, Modal, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { BadgeCheck, Calendar, CheckCircle2, Lock, MapPin, ShieldCheck, X } from 'lucide-react-native';
 import {
@@ -128,6 +128,9 @@ export default function ConfirmBookingScreen() {
       homeStreetAddress: deliveryMode === 'HOME' ? streetAddress : undefined,
       homeLandmark: deliveryMode === 'HOME' ? landmark : undefined,
       paymentGateway: gateway,
+      onCheckoutUrl: (url) => {
+        Linking.openURL(url).catch(() => {});
+      },
     });
 
     setIsPaying(false);

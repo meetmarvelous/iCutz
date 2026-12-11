@@ -45,6 +45,7 @@ export default function LoginScreen() {
       role,
       email: parsed.data.email,
       phone: parsed.data.phone,
+      password: parsed.data.password,
     });
     router.push('/auth/otp');
   };

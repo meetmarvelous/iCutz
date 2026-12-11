@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type {
   AnalyticsEventName,
   BarberKycApplication,
@@ -22,6 +22,7 @@ import {
   MOCK_SERVICES,
 } from '@/data/mock-data';
 import { isLiveApiConfigured, mobileApiClient } from '@/lib/api-client';
+import { loadSessionToken, saveSessionToken } from '@/lib/session-storage';
 import {
   buildPendingAcceptanceBooking,
   transitionAcceptBooking,
@@ -49,6 +50,8 @@ export interface AnalyticsLogEntry {
 }
 
 interface AppContextValue {
+  isLiveMode: boolean;
+  accessToken: string;
   session: AuthSession | null;
   pendingAuthDraft: {
     role: 'CLIENT' | 'BARBER';
@@ -72,6 +75,7 @@ interface AppContextValue {
     role: 'CLIENT' | 'BARBER';
     email: string;
     phone: string;
+    password?: string;
     fullName?: string;
   }) => void;
   verifyOtpAndSignIn: (code: string) => void;
@@ -87,6 +91,7 @@ interface AppContextValue {
     homeStreetAddress?: string;
     homeLandmark?: string;
     paymentGateway: PaymentGateway;
+    onCheckoutUrl?: (url: string) => void;
   }) => BookingRecord;
   acceptBooking: (bookingId: string) => void;
   declineBooking: (bookingId: string, reason: string) => void;
@@ -105,8 +110,12 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const isLiveMode = isLiveApiConfigured();
+  const [accessToken, setAccessToken] = useState<string>(() => loadSessionToken());
   const [session, setSession] = useState<AuthSession | null>(null);
   const [pendingAuthDraft, setPendingAuthDraft] = useState<AppContextValue['pendingAuthDraft']>(null);
+  const [cities, setCities] = useState<CityConfig[]>(MOCK_CITIES);
+  const [services, setServices] = useState<ServiceCatalogItem[]>(MOCK_SERVICES);
   const [selectedCityName, setSelectedCityName] = useState('Lagos');
   const [selectedAreaName, setSelectedAreaName] = useState('Lekki');
   const [barbers, setBarbers] = useState<BarberPublicProfile[]>(MOCK_BARBERS);
@@ -116,6 +125,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [blockedDates, setBlockedDates] = useState<BlockedDateRange[]>(INITIAL_BLOCKED_DATES);
   const [kycApplication, setKycApplication] = useState<BarberKycApplication>(INITIAL_BARBER_KYC);
   const [analyticsLog, setAnalyticsLog] = useState<AnalyticsLogEntry[]>([]);
+
+  useEffect(() => {
+    if (!isLiveMode) return;
+    Promise.allSettled([
+      mobileApiClient.getCatalogCities(),
+      mobileApiClient.getCatalogServices(),
+    ]).then(([citiesRes, servicesRes]) => {
+      if (citiesRes.status === 'fulfilled' && Array.isArray(citiesRes.value) && citiesRes.value.length > 0) {
+        setCities(citiesRes.value as CityConfig[]);
+      }
+      if (servicesRes.status === 'fulfilled' && Array.isArray(servicesRes.value) && servicesRes.value.length > 0) {
+        setServices(servicesRes.value as ServiceCatalogItem[]);
+      }
+    });
+  }, [isLiveMode]);
 
   const trackEvent = useCallback(
     (event: AnalyticsEventName, metadata?: Record<string, string | number>) => {
@@ -133,7 +157,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const beginAuth = useCallback(
-    (payload: { role: 'CLIENT' | 'BARBER'; email: string; phone: string; fullName?: string }) => {
+    (payload: {
+      role: 'CLIENT' | 'BARBER';
+      email: string;
+      phone: string;
+      password?: string;
+      fullName?: string;
+    }) => {
       setPendingAuthDraft({
         role: payload.role,
         email: payload.email.trim(),
@@ -142,8 +172,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           payload.fullName?.trim() ||
           (payload.role === 'BARBER' ? 'Tunde Adeyemi' : 'Dapo Oluwaseun'),
       });
+      if (isLiveMode && payload.password) {
+        mobileApiClient
+          .signInOrRegister({
+            role: payload.role,
+            email: payload.email.trim(),
+            phone: payload.phone.trim(),
+            password: payload.password,
+          })
+          .then((res) => {
+            if (res.accessToken) {
+              saveSessionToken(res.accessToken);
+              setAccessToken(res.accessToken);
+            }
+          })
+          .catch(() => {});
+      }
     },
-    [],
+    [isLiveMode],
   );
 
   const verifyOtpAndSignIn = useCallback(
@@ -157,6 +203,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         phone: '8034567890',
         fullName: 'Dapo Oluwaseun',
       };
+
+      if (isLiveMode) {
+        mobileApiClient
+          .verifyOtp({ phone: draft.phone, code })
+          .then((res) => {
+            if (res.accessToken) {
+              saveSessionToken(res.accessToken);
+              setAccessToken(res.accessToken);
+            }
+          })
+          .catch(() => {});
+      }
 
       const role: UserRole =
         draft.role === 'BARBER'
@@ -175,7 +233,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isSuspended: false,
       });
     },
-    [pendingAuthDraft, kycApplication.kycStatus],
+    [isLiveMode, pendingAuthDraft, kycApplication.kycStatus],
   );
 
   const switchDemoRole = useCallback((role: 'CLIENT' | 'BARBER_VERIFIED' | 'BARBER_PENDING') => {
@@ -191,6 +249,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    saveSessionToken('');
+    setAccessToken('');
     setSession(null);
     setPendingAuthDraft(null);
   }, []);
@@ -209,10 +269,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       homeStreetAddress?: string;
       homeLandmark?: string;
       paymentGateway: PaymentGateway;
+      onCheckoutUrl?: (url: string) => void;
     }) => {
       const barber = barbers.find((b) => b.id === input.barberId);
       if (!barber) throw new Error('Selected barber not found.');
-      const servicesSelected = MOCK_SERVICES.filter((s) => input.serviceIds.includes(s.id));
+      const servicesSelected = services.filter((s) => input.serviceIds.includes(s.id));
       if (servicesSelected.length === 0) throw new Error('Select at least one service.');
 
       const booking = buildPendingAcceptanceBooking({
@@ -228,12 +289,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
 
       setBookings((prev) => [booking, ...prev]);
+
+      if (isLiveMode && accessToken) {
+        mobileApiClient
+          .createBookingCheckout(accessToken, {
+            barberId: input.barberId,
+            serviceIds: input.serviceIds,
+            slotStartIso: input.slotStartIso,
+            deliveryMode: input.deliveryMode,
+            homeStreetAddress: input.homeStreetAddress,
+            homeLandmark: input.homeLandmark,
+            paymentGateway: input.paymentGateway,
+            idempotencyKey: booking.idempotencyKey,
+          })
+          .then((res) => {
+            if (res.checkout?.authorizationUrl) {
+              input.onCheckoutUrl?.(res.checkout.authorizationUrl);
+            }
+          })
+          .catch(() => {});
+      }
+
       trackEvent('payment_initiated', { gateway: input.paymentGateway });
       trackEvent('payment_succeeded', { totalKobo: booking.totalPaidKobo });
       trackEvent('booking_requested', { barberId: barber.id });
       return booking;
     },
-    [barbers, session, trackEvent],
+    [isLiveMode, accessToken, barbers, services, session, trackEvent],
   );
 
   const acceptBooking = useCallback(
@@ -241,9 +323,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setBookings((prev) =>
         prev.map((b) => (b.id === bookingId ? transitionAcceptBooking(b) : b)),
       );
+      if (isLiveMode && accessToken) {
+        mobileApiClient.acceptBooking(accessToken, bookingId).catch(() => {});
+      }
       trackEvent('barber_accepted', { bookingId });
     },
-    [trackEvent],
+    [isLiveMode, accessToken, trackEvent],
   );
 
   const declineBooking = useCallback(
@@ -251,25 +336,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setBookings((prev) =>
         prev.map((b) => (b.id === bookingId ? transitionDeclineBooking(b, reason) : b)),
       );
+      if (isLiveMode && accessToken) {
+        mobileApiClient.declineBooking(accessToken, bookingId, reason).catch(() => {});
+      }
       trackEvent('booking_failed_or_expired', { bookingId, reason });
     },
-    [trackEvent],
+    [isLiveMode, accessToken, trackEvent],
   );
 
-  const startServiceWithPin = useCallback((bookingId: string, pin: string) => {
-    setBookings((prev) =>
-      prev.map((b) => (b.id === bookingId ? transitionStartServiceWithPin(b, pin) : b)),
-    );
-  }, []);
+  const startServiceWithPin = useCallback(
+    (bookingId: string, pin: string) => {
+      setBookings((prev) =>
+        prev.map((b) => (b.id === bookingId ? transitionStartServiceWithPin(b, pin) : b)),
+      );
+      if (isLiveMode && accessToken) {
+        mobileApiClient.startServiceWithPin(accessToken, bookingId, pin).catch(() => {});
+      }
+    },
+    [isLiveMode, accessToken],
+  );
 
   const completeService = useCallback(
     (bookingId: string) => {
       setBookings((prev) =>
         prev.map((b) => (b.id === bookingId ? transitionCompleteService(b) : b)),
       );
+      if (isLiveMode && accessToken) {
+        mobileApiClient.completeService(accessToken, bookingId).catch(() => {});
+      }
       trackEvent('booking_completed', { bookingId });
     },
-    [trackEvent],
+    [isLiveMode, accessToken, trackEvent],
   );
 
   const cancelClientBooking = useCallback(
@@ -283,16 +380,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return res.updated;
         }),
       );
+      if (isLiveMode && accessToken) {
+        mobileApiClient.cancelBooking(accessToken, bookingId).catch(() => {});
+      }
       return summary;
     },
-    [],
+    [isLiveMode, accessToken],
   );
 
-  const flagDispute = useCallback((bookingId: string, reason: string) => {
-    setBookings((prev) =>
-      prev.map((b) => (b.id === bookingId ? transitionFlagDispute(b, reason) : b)),
-    );
-  }, []);
+  const flagDispute = useCallback(
+    (bookingId: string, reason: string) => {
+      setBookings((prev) =>
+        prev.map((b) => (b.id === bookingId ? transitionFlagDispute(b, reason) : b)),
+      );
+      if (isLiveMode && accessToken) {
+        mobileApiClient.flagDispute(accessToken, bookingId, reason).catch(() => {});
+      }
+    },
+    [isLiveMode, accessToken],
+  );
 
   const submitBookingReview = useCallback(
     (bookingId: string, rating: number, comment: string) => {
@@ -363,12 +469,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AppContextValue>(
     () => ({
+      isLiveMode,
+      accessToken,
       session,
       pendingAuthDraft,
-      cities: MOCK_CITIES,
+      cities,
       selectedCityName,
       selectedAreaName,
-      services: MOCK_SERVICES,
+      services,
       barbers,
       bookings,
       barberIsOnline,
@@ -397,10 +505,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       submitKycApplication,
     }),
     [
+      isLiveMode,
+      accessToken,
       session,
       pendingAuthDraft,
+      cities,
       selectedCityName,
       selectedAreaName,
+      services,
       barbers,
       bookings,
       barberIsOnline,
