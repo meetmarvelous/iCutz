@@ -54,6 +54,19 @@ describe('API privacy, payments, and signed storage security', () => {
     assert.equal(storage.verifySignedKycUrl('kyc/barber-1/nin.jpg', expires - 1000, sig), false);
   });
 
+  it('generates AWS SigV4 presigned URLs when S3/R2 env vars are configured', () => {
+    process.env.S3_ENDPOINT = 'https://demo.r2.cloudflarestorage.com';
+    process.env.S3_ACCESS_KEY_ID = 'ak_test_12345';
+    process.env.S3_SECRET_ACCESS_KEY = 'sk_test_67890';
+    const storage = new StorageService();
+    const putUrl = storage.createPresignedObjectUrl('kyc/barber-1/id.jpg', 'PUT', 300);
+    assert.match(putUrl, /X-Amz-Algorithm=AWS4-HMAC-SHA256/);
+    assert.match(putUrl, /X-Amz-Signature=[a-f0-9]{64}/);
+    delete process.env.S3_ENDPOINT;
+    delete process.env.S3_ACCESS_KEY_ID;
+    delete process.env.S3_SECRET_ACCESS_KEY;
+  });
+
   it('bootstraps NestJS AppModule IoC container cleanly', async () => {
     process.env.SKIP_DB_CONNECT = '1';
     process.env.SKIP_REDIS_CONNECT = '1';

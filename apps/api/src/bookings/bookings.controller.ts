@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
 import {
   checkInPinSchema,
   createBookingSchema,
@@ -15,6 +15,12 @@ import { BookingsService } from './bookings.service';
 @UseGuards(JwtAuthGuard)
 export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
+
+  @Get('my')
+  @Roles('CLIENT')
+  listMyBookings(@Req() req: { user: AuthenticatedUser }) {
+    return this.bookingsService.listClientBookings(req.user.userId);
+  }
 
   @Post('checkout')
   @Roles('CLIENT')

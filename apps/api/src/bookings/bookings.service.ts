@@ -454,6 +454,18 @@ export class BookingsService {
     });
   }
 
+  async listClientBookings(clientId: string) {
+    return this.prisma.booking.findMany({
+      where: { clientId },
+      include: {
+        items: true,
+        barber: { include: { user: { select: { fullName: true } } } },
+        review: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   private async getBookingForBarberOrThrow(barberUserId: string, bookingId: string) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
