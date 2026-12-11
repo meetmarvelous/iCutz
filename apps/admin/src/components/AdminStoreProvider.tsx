@@ -11,6 +11,7 @@ import {
   type ServiceCatalogItem,
   type UserRole,
 } from '@icutz/shared';
+import { adminApiClient } from '@/lib/api-client';
 
 export interface AdminManagedUser {
   id: string;
@@ -301,6 +302,9 @@ const INITIAL_USERS: AdminManagedUser[] = [
 ];
 
 interface AdminContextValue {
+  isLiveApiMode: boolean;
+  adminToken: string;
+  setAdminToken: (token: string) => void;
   globalSearch: string;
   setGlobalSearch: (q: string) => void;
   globalCommissionPct: number;
@@ -326,7 +330,13 @@ interface AdminContextValue {
 const AdminContext = createContext<AdminContextValue | null>(null);
 
 export function AdminStoreProvider({ children }: { children: React.ReactNode }) {
+  const [adminToken, setAdminTokenState] = useState('');
   const [globalSearch, setGlobalSearch] = useState('');
+  const isLiveApiMode = adminApiClient.isConfigured();
+
+  const setAdminToken = useCallback((token: string) => {
+    setAdminTokenState(token);
+  }, []);
   const [globalCommissionPct, setGlobalCommissionPct] = useState(15);
   const [kycQueue, setKycQueue] = useState<BarberKycApplication[]>(INITIAL_KYC_QUEUE);
   const [bookings, setBookings] = useState<AdminBookingRow[]>(INITIAL_BOOKINGS);
@@ -335,25 +345,52 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
   const [cities, setCities] = useState<CityConfig[]>(INITIAL_CITIES);
   const [users, setUsers] = useState<AdminManagedUser[]>(INITIAL_USERS);
 
-  const approveKyc = useCallback((kycId: string) => {
-    setKycQueue((prev) =>
-      prev.map((item) => (item.id === kycId ? { ...item, kycStatus: 'APPROVED', rejectionReason: undefined } : item)),
-    );
-  }, []);
+  const approveKyc = useCallback(
+    (kycId: string) => {
+      const target = kycQueue.find((k) => k.id === kycId);
+      setKycQueue((prev) =>
+        prev.map((item) =>
+          item.id === kycId ? { ...item, kycStatus: 'APPROVED', rejectionReason: undefined } : item,
+        ),
+      );
+      if (isLiveApiMode && adminToken && target) {
+        adminApiClient.approveKyc(adminToken, target.barberId).catch(() => {});
+      }
+    },
+    [isLiveApiMode, adminToken, kycQueue],
+  );
 
-  const rejectKyc = useCallback((kycId: string, reason: string) => {
-    setKycQueue((prev) =>
-      prev.map((item) => (item.id === kycId ? { ...item, kycStatus: 'REJECTED', rejectionReason: reason } : item)),
-    );
-  }, []);
+  const rejectKyc = useCallback(
+    (kycId: string, reason: string) => {
+      const target = kycQueue.find((k) => k.id === kycId);
+      setKycQueue((prev) =>
+        prev.map((item) =>
+          item.id === kycId ? { ...item, kycStatus: 'REJECTED', rejectionReason: reason } : item,
+        ),
+      );
+      if (isLiveApiMode && adminToken && target) {
+        adminApiClient.rejectKyc(adminToken, target.barberId, reason).catch(() => {});
+      }
+    },
+    [isLiveApiMode, adminToken, kycQueue],
+  );
 
   const resolveDispute = useCallback(
     (bookingId: string, decision: 'RESOLVED_REFUND' | 'RESOLVED_PAYOUT', note: string) => {
       setBookings((prev) =>
         prev.map((b) => (b.id === bookingId ? { ...b, status: decision, disputeNote: note } : b)),
       );
+      if (isLiveApiMode && adminToken) {
+        adminApiClient
+          .resolveDispute(adminToken, bookingId, {
+            decision,
+            refundPercentage: decision === 'RESOLVED_REFUND' ? 100 : 0,
+            adminNote: note,
+          })
+          .catch(() => {});
+      }
     },
-    [],
+    [isLiveApiMode, adminToken],
   );
 
   const adminCancelBooking = useCallback((bookingId: string) => {
@@ -421,6 +458,9 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
 
   const value = useMemo(
     () => ({
+      isLiveApiMode,
+      adminToken,
+      setAdminToken,
       globalSearch,
       setGlobalSearch,
       globalCommissionPct,
@@ -443,6 +483,9 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
       setBarberCommissionOverride,
     }),
     [
+      isLiveApiMode,
+      adminToken,
+      setAdminToken,
       globalSearch,
       globalCommissionPct,
       kycQueue,

@@ -63,7 +63,49 @@ export default function AdminPayoutsPage() {
           </button>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Stacked Cards (< md) */}
+        <div className="md:hidden divide-y divide-outline">
+          {payouts.map((entry) => (
+            <div key={entry.id} className="p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-on-surface truncate">{entry.barberName}</p>
+                  <p className="text-xs text-on-surface-variant tabular-nums truncate">
+                    {entry.bankName} · {entry.accountNumber}
+                  </p>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium shrink-0 ${
+                    entry.status === 'PAID'
+                      ? 'bg-surface border border-outline text-success'
+                      : 'bg-accent-container text-on-accent-container'
+                  }`}
+                >
+                  {entry.status}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-on-surface-variant tabular-nums">
+                  {entry.clearedJobsCount} cleared jobs
+                </span>
+                <span className="text-sm font-semibold tabular-nums text-on-surface">
+                  {formatNairaFromKobo(entry.clearedNetKobo)}
+                </span>
+              </div>
+              {entry.status === 'CLEARED' ? (
+                <button
+                  type="button"
+                  onClick={() => markPayoutPaid(entry.id)}
+                  className="w-full min-h-[40px] rounded-full bg-primary text-on-primary text-xs font-medium"
+                >
+                  Mark Paid
+                </button>
+              ) : null}
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-outline bg-surface">

@@ -25,7 +25,52 @@ export default function AdminUsersPage() {
         Suspending an account immediately revokes active JWT/session tokens and blocks re-login.
       </p>
 
-      <section className="bg-surface-container border border-outline rounded-md overflow-x-auto">
+      {/* Mobile Stacked Cards (< md) */}
+      <section className="md:hidden flex flex-col gap-3">
+        {filtered.map((user) => (
+          <article
+            key={user.id}
+            className="bg-surface-container border border-outline rounded-md p-4 flex flex-col gap-3"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-on-surface truncate">{user.fullName}</p>
+                <p className="text-xs text-on-surface-variant truncate">{user.email}</p>
+              </div>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium shrink-0 ${
+                  user.status === 'ACTIVE'
+                    ? 'bg-surface border border-outline text-success'
+                    : 'bg-error text-on-error'
+                }`}
+              >
+                {user.status}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-xs text-on-surface-variant">
+              <span className="font-medium text-on-surface">{user.role}</span>
+              <span className="tabular-nums">
+                {user.completedJobs} jobs{user.rollingRating ? ` · ${user.rollingRating.toFixed(1)}★` : ''}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => toggleUserSuspend(user.id)}
+              className={`w-full min-h-[40px] rounded-full text-xs font-medium border ${
+                user.status === 'ACTIVE'
+                  ? 'border-error text-error'
+                  : 'border-outline text-on-surface'
+              }`}
+            >
+              {user.status === 'ACTIVE' ? 'Suspend Account' : 'Unsuspend Account'}
+            </button>
+          </article>
+        ))}
+      </section>
+
+      <section className="hidden md:block bg-surface-container border border-outline rounded-md overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-outline bg-surface">

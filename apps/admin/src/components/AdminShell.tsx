@@ -36,7 +36,7 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { globalSearch, setGlobalSearch, kycQueue } = useAdminStore();
+  const { globalSearch, setGlobalSearch, kycQueue, isLiveApiMode } = useAdminStore();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -104,8 +104,11 @@ export function AdminShell({
         </div>
 
         {!collapsed ? (
-          <div className="pt-4 border-t border-outline px-2">
+          <div className="pt-4 border-t border-outline px-2 flex items-center justify-between gap-2">
             <span className="text-xs text-on-surface-variant">Nigeria · NGN (₦)</span>
+            <span className="text-[11px] font-medium text-on-surface-variant">
+              {isLiveApiMode ? 'Live API' : 'Preview'}
+            </span>
           </div>
         ) : null}
       </aside>

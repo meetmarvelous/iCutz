@@ -2,10 +2,11 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, SlidersHorizontal } from 'lucide-react';
 import { formatNairaFromKobo } from '@icutz/shared';
 import { AdminShell } from '@/components/AdminShell';
 import { useAdminStore } from '@/components/AdminStoreProvider';
+import { MobileSheet } from '@/components/MobileSheet';
 import { getBookingStatusBadgeClass } from '@/lib/admin-helpers';
 
 const STATUS_TABS = [
@@ -19,6 +20,7 @@ const STATUS_TABS = [
 export default function AdminOverviewPage() {
   const { bookings, kycQueue, globalSearch, globalCommissionPct } = useAdminStore();
   const [activeStatus, setActiveStatus] = useState<string>('ALL');
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const pendingKycCount = kycQueue.filter((k) => k.kycStatus === 'PENDING_APPROVAL').length;
 
@@ -78,17 +80,30 @@ export default function AdminOverviewPage() {
         </div>
       </section>
 
-      {/* Recent Bookings & Disputes Table */}
+      {/* Recent Bookings & Disputes Table (Desktop) / Cards (Mobile) */}
       <section className="bg-surface-container border border-outline rounded-md flex flex-col">
-        <div className="p-4 border-b border-outline flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div className="flex items-baseline gap-2">
-            <h2 className="font-semibold text-lg text-on-surface">Recent Bookings &amp; Disputes</h2>
-            <span className="text-xs text-on-surface-variant tabular-nums">
-              {filteredBookings.length} {filteredBookings.length === 1 ? 'record' : 'records'}
+        <div className="p-4 border-b border-outline flex items-center justify-between gap-3">
+          <div className="min-w-0 flex items-baseline gap-2">
+            <h2 className="font-semibold text-base md:text-lg text-on-surface truncate">
+              Recent Bookings &amp; Disputes
+            </h2>
+            <span className="text-xs text-on-surface-variant tabular-nums shrink-0">
+              {filteredBookings.length}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+          {/* Mobile compact filter button */}
+          <button
+            type="button"
+            onClick={() => setFilterOpen(true)}
+            className="md:hidden inline-flex items-center gap-1.5 min-h-[38px] rounded-full border border-outline bg-surface px-3.5 py-1.5 text-xs font-medium text-on-surface shrink-0"
+          >
+            <SlidersHorizontal size={14} />
+            <span>{activeStatus === 'ALL' ? 'Filter' : activeStatus}</span>
+          </button>
+
+          {/* Desktop inline filter pills */}
+          <div className="hidden md:flex items-center gap-2 overflow-x-auto">
             {STATUS_TABS.map((tab) => {
               const selected = activeStatus === tab.key;
               return (
@@ -109,7 +124,45 @@ export default function AdminOverviewPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Stacked Cards (< md) */}
+        <div className="md:hidden divide-y divide-outline">
+          {filteredBookings.map((row) => (
+            <div key={row.id} className="p-4 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-xs text-on-surface tabular-nums">
+                  {row.referenceCode}
+                </span>
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getBookingStatusBadgeClass(row.status)}`}
+                >
+                  {row.status}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-on-surface truncate">{row.clientName}</p>
+                  <p className="text-xs text-on-surface-variant truncate">
+                    {row.barberName} · {row.deliveryMode === 'HOME' ? 'Home' : 'Salon'}
+                  </p>
+                </div>
+                <span className="font-semibold text-sm text-on-surface tabular-nums shrink-0">
+                  {formatNairaFromKobo(row.totalPaidKobo)}
+                </span>
+              </div>
+              <div className="pt-1 flex justify-end">
+                <Link
+                  href="/bookings"
+                  className="inline-flex items-center justify-center min-h-[36px] rounded-full border border-outline px-3.5 text-xs font-medium text-on-surface"
+                >
+                  Manage
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table (md+) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-outline bg-surface">
@@ -158,6 +211,31 @@ export default function AdminOverviewPage() {
           </table>
         </div>
       </section>
+
+      <MobileSheet open={filterOpen} onClose={() => setFilterOpen(false)} title="Filter by Status">
+        <div className="flex flex-wrap gap-2">
+          {STATUS_TABS.map((tab) => {
+            const selected = activeStatus === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => {
+                  setActiveStatus(tab.key);
+                  setFilterOpen(false);
+                }}
+                className={`min-h-[38px] rounded-full px-4 py-2 text-xs font-medium border ${
+                  selected
+                    ? 'bg-primary text-on-primary border-primary'
+                    : 'bg-surface border-outline text-on-surface'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </MobileSheet>
     </AdminShell>
   );
 }

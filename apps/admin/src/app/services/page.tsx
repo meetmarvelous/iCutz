@@ -53,7 +53,34 @@ export default function AdminServicesPage() {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-7 bg-surface-container border border-outline rounded-md overflow-x-auto">
+        <section className="lg:col-span-7 bg-surface-container border border-outline rounded-md">
+          {/* Mobile Stacked Service Cards (< md) */}
+          <div className="md:hidden divide-y divide-outline">
+            {services.map((svc) => (
+              <div key={svc.id} className="p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-on-surface truncate">{svc.name}</p>
+                  <p className="text-xs text-on-surface-variant tabular-nums">
+                    {svc.category} · {svc.durationMinutes} mins · {formatNairaFromKobo(svc.basePriceKobo)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    upsertService({
+                      ...svc,
+                      basePriceKobo: nairaToKobo(koboToNaira(svc.basePriceKobo) + 500),
+                    })
+                  }
+                  className="shrink-0 min-h-[36px] rounded-full border border-outline px-3 text-xs font-medium"
+                >
+                  +₦500
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-outline bg-surface">
@@ -91,6 +118,7 @@ export default function AdminServicesPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </section>
 
         <section className="lg:col-span-5 bg-surface-container border border-outline rounded-md p-5">
