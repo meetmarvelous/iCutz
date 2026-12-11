@@ -80,6 +80,13 @@ export class BookingsController {
     return this.bookingsService.cancelBooking(req.user.userId, id, scenario);
   }
 
+  @Post(':id/no-show')
+  @Roles('CLIENT', 'BARBER_VERIFIED')
+  logNoShow(@Req() req: { user: AuthenticatedUser }, @Param('id') id: string) {
+    const scenario = req.user.role === 'BARBER_VERIFIED' ? 'CLIENT_NO_SHOW' : 'BARBER_NO_SHOW';
+    return this.bookingsService.logNoShow(req.user.userId, id, scenario);
+  }
+
   @Post(':id/dispute')
   @Roles('CLIENT', 'BARBER_VERIFIED')
   flagDispute(

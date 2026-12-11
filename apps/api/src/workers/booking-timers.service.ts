@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { PaymentGateway } from '@icutz/shared';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PaymentGatewayService } from '../payments/payment-gateway.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BookingsService } from '../bookings/bookings.service';
@@ -12,6 +13,7 @@ export class BookingTimersService {
     private readonly prisma: PrismaService,
     private readonly payments: PaymentGatewayService,
     private readonly bookingsService: BookingsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -98,5 +100,47 @@ export class BookingTimersService {
       },
     });
     return res.count;
+  }
+
+  /**
+   * Sends 24-hour and 2-hour appointment reminder push notifications for CONFIRMED bookings.
+   */
+  async sendUpcomingReminders(): Promise<number> {
+    const now = Date.now();
+    const windows = [
+      { label: '24 hours', minMs: 23.75 * 3_600_000, maxMs: 24.25 * 3_600_000 },
+      { label: '2 hours', minMs: 1.75 * 3_600_000, maxMs: 2.25 * 3_600_000 },
+    ];
+    let sent = 0;
+
+    for (const w of windows) {
+      const bookings = await this.prisma.booking.findMany({
+        where: {
+          status: 'CONFIRMED',
+          slotStartAt: {
+            gte: new Date(now + w.minMs),
+            lte: new Date(now + w.maxMs),
+          },
+        },
+        include: { client: true, barber: { include: { user: true } } },
+      });
+
+      for (const b of bookings) {
+        await this.notifications.sendPushNotification({
+          userId: b.clientId,
+          fcmToken: b.client.fcmToken,
+          title: `Appointment in ${w.label}`,
+          body: `Your session with ${b.barber.user.fullName} starts in ${w.label}.`,
+        });
+        await this.notifications.sendPushNotification({
+          userId: b.barber.userId,
+          fcmToken: b.barber.user.fcmToken,
+          title: `Upcoming Job in ${w.label}`,
+          body: `Confirmed appointment with ${b.client.fullName} starts in ${w.label}.`,
+        });
+        sent += 2;
+      }
+    }
+    return sent;
   }
 }

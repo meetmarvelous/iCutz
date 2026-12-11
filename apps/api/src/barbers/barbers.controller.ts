@@ -96,6 +96,7 @@ export class BarbersController {
     body: {
       isAvailableOnline?: boolean;
       weeklyHours?: Array<{ dayOfWeek: number; isOpen: boolean; startTime: string; endTime: string }>;
+      blockedDates?: Array<{ date: string; label: string }>;
     },
   ) {
     const profile = await this.prisma.barberProfile.findUniqueOrThrow({
@@ -125,6 +126,20 @@ export class BarbersController {
             startTime: rule.startTime,
             endTime: rule.endTime,
           },
+        });
+      }
+    }
+
+    if (Array.isArray(body.blockedDates)) {
+      await this.prisma.availabilityBlockOff.deleteMany({ where: { barberId: profile.id } });
+      if (body.blockedDates.length > 0) {
+        await this.prisma.availabilityBlockOff.createMany({
+          data: body.blockedDates.map((b) => ({
+            barberId: profile.id,
+            startAt: new Date(`${b.date}T00:00:00.000Z`),
+            endAt: new Date(`${b.date}T23:59:59.000Z`),
+            reason: b.label,
+          })),
         });
       }
     }
@@ -183,7 +198,7 @@ export class BarbersController {
     );
     const cityRecord = await this.prisma.city.findFirstOrThrow({ where: { name: body.city } });
 
-    return this.prisma.barberProfile.upsert({
+    const profile = await this.prisma.barberProfile.upsert({
       where: { userId: req.user.userId },
       create: {
         userId: req.user.userId,
@@ -217,6 +232,19 @@ export class BarbersController {
         accountNameVerified: resolved.accountName,
       },
     });
+
+    await this.prisma.barberService.deleteMany({ where: { barberId: profile.id } });
+    if (body.selectedServiceIds.length > 0) {
+      await this.prisma.barberService.createMany({
+        data: body.selectedServiceIds.map((serviceId) => ({
+          barberId: profile.id,
+          serviceId,
+        })),
+        skipDuplicates: true,
+      });
+    }
+
+    return profile;
   }
 
   @Get('studio/requests')

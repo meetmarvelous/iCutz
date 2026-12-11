@@ -1,7 +1,14 @@
+import { randomBytes, scryptSync } from 'node:crypto';
 import { nairaToKobo } from '@icutz/shared';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
+
+function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex');
+  const derived = scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
 
 async function main() {
   await prisma.platformSetting.upsert({
@@ -46,6 +53,27 @@ async function main() {
       update: svc,
     });
   }
+
+  // Seed default Admin account for Web Admin Portal sign-in
+  const adminEmail = (process.env.ADMIN_SEED_EMAIL ?? 'admin@icutz.ng').trim().toLowerCase();
+  const adminPhone = process.env.ADMIN_SEED_PHONE ?? '+2348000000001';
+  const adminPassword = process.env.ADMIN_SEED_PASSWORD ?? 'ChangeMeAdmin123!';
+
+  await prisma.user.upsert({
+    where: { email: adminEmail },
+    create: {
+      email: adminEmail,
+      phoneE164: adminPhone,
+      passwordHash: hashPassword(adminPassword),
+      fullName: 'Operations Admin',
+      role: 'ADMIN',
+      status: 'ACTIVE',
+      isPhoneVerified: true,
+    },
+    update: {},
+  });
+
+  console.log(`Seed complete. Admin login ready for ${adminEmail}`);
 }
 
 main()

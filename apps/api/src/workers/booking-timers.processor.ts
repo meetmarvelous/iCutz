@@ -31,6 +31,11 @@ export class BookingTimersProcessor extends WorkerHost implements OnModuleInit {
       { every: 15 * 60_000 },
       { name: 'clear-completed-payouts', data: {} },
     );
+    await this.queue.upsertJobScheduler(
+      'send-upcoming-reminders-15m',
+      { every: 15 * 60_000 },
+      { name: 'send-upcoming-reminders', data: {} },
+    );
   }
 
   async process(job: Job): Promise<unknown> {
@@ -41,6 +46,8 @@ export class BookingTimersProcessor extends WorkerHost implements OnModuleInit {
         return this.timers.expireTimedOutBarberSlas();
       case 'clear-completed-payouts':
         return this.timers.clearCompletedPayouts();
+      case 'send-upcoming-reminders':
+        return this.timers.sendUpcomingReminders();
       default:
         return null;
     }

@@ -454,6 +454,60 @@ export class BookingsService {
     });
   }
 
+  async logNoShow(
+    actorUserId: string,
+    bookingId: string,
+    scenario: 'CLIENT_NO_SHOW' | 'BARBER_NO_SHOW',
+  ) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: { barber: true },
+    });
+    if (!booking) throw new NotFoundException('Booking not found.');
+    assertBookingTransition(booking.status as BookingStatus, 'NO_SHOW');
+
+    const minutesPastStart = Math.max(0, (Date.now() - booking.slotStartAt.getTime()) / 60_000);
+    const settlement = calculateCancellationSettlement({
+      scenario,
+      totalPaidKobo: booking.totalPaidKobo,
+      commissionBps: booking.commissionBpsSnapshot,
+      minutesPastStart: Math.max(21, minutesPastStart),
+    });
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.booking.update({
+        where: { id: bookingId },
+        data: {
+          status: 'NO_SHOW',
+          barberNetKobo: settlement.barberNetPayoutKobo,
+          payoutStatus: settlement.barberNetPayoutKobo > 0 ? 'PENDING_CLEARANCE' : 'FROZEN',
+          disputeReason: `${scenario} logged by ${actorUserId}`,
+        },
+      });
+
+      if (settlement.issueBarberStrike) {
+        await tx.barberStrike.create({
+          data: {
+            barberId: booking.barberId,
+            bookingId: booking.id,
+            reason: 'Barber no-show',
+          },
+        });
+      }
+    });
+
+    if (settlement.clientRefundKobo > 0) {
+      await this.payments.triggerRefund({
+        gateway: booking.paymentGateway as PaymentGateway,
+        transactionReference: booking.referenceCode.replace('#', ''),
+        amountKobo: settlement.clientRefundKobo,
+        reason: settlement.ruleSummary,
+      });
+    }
+
+    return { bookingId, status: 'NO_SHOW', settlement };
+  }
+
   async listClientBookings(clientId: string) {
     return this.prisma.booking.findMany({
       where: { clientId },
