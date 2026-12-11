@@ -36,9 +36,93 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { globalSearch, setGlobalSearch, kycQueue, isLiveApiMode } = useAdminStore();
+  const {
+    globalSearch,
+    setGlobalSearch,
+    kycQueue,
+    isLiveApiMode,
+    adminToken,
+    signInAdmin,
+    signOutAdmin,
+  } = useAdminStore();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loginEmail, setLoginEmail] = useState('admin@icutz.ng');
+  const [loginPhone, setLoginPhone] = useState('+2348000000001');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  if (isLiveApiMode && !adminToken) {
+    return (
+      <div className="min-h-screen w-full bg-surface flex items-center justify-center p-5">
+        <div className="w-full max-w-sm bg-surface-container border border-outline rounded-md p-6 flex flex-col gap-4">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-md bg-primary text-on-primary inline-flex items-center justify-center font-bold text-sm">
+              iC
+            </span>
+            <div>
+              <h1 className="font-semibold text-base text-on-surface">iCutz Operations</h1>
+              <p className="text-xs text-on-surface-variant">Restricted Admin Sign-In</p>
+            </div>
+          </div>
+
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setLoginError(null);
+              setLoggingIn(true);
+              try {
+                await signInAdmin({
+                  email: loginEmail,
+                  phone: loginPhone,
+                  password: loginPassword,
+                });
+              } catch (err) {
+                setLoginError(err instanceof Error ? err.message : 'Sign-in failed.');
+              } finally {
+                setLoggingIn(false);
+              }
+            }}
+          >
+            <input
+              type="email"
+              required
+              value={loginEmail}
+              onChange={(e) => setLoginEmail(e.target.value)}
+              placeholder="admin@icutz.ng"
+              className="rounded-sm bg-surface border border-outline px-3 py-2.5 text-sm"
+            />
+            <input
+              type="tel"
+              required
+              value={loginPhone}
+              onChange={(e) => setLoginPhone(e.target.value)}
+              placeholder="+2348000000001"
+              className="rounded-sm bg-surface border border-outline px-3 py-2.5 text-sm tabular-nums"
+            />
+            <input
+              type="password"
+              required
+              value={loginPassword}
+              onChange={(e) => setLoginPassword(e.target.value)}
+              placeholder="Admin password"
+              className="rounded-sm bg-surface border border-outline px-3 py-2.5 text-sm"
+            />
+            {loginError ? <p className="text-xs text-error">{loginError}</p> : null}
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="min-h-[42px] rounded-full bg-primary text-on-primary text-xs font-medium disabled:opacity-50"
+            >
+              {loggingIn ? 'Signing in...' : 'Sign In'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   const pendingKycCount = kycQueue.filter((k) => k.kycStatus === 'PENDING_APPROVAL').length;
 
@@ -175,9 +259,20 @@ export function AdminShell({
               />
             </div>
 
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary font-medium text-xs shrink-0">
-              OA
-            </span>
+            {isLiveApiMode ? (
+              <button
+                type="button"
+                onClick={signOutAdmin}
+                title="Sign out"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary font-medium text-xs shrink-0"
+              >
+                OA
+              </button>
+            ) : (
+              <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary font-medium text-xs shrink-0">
+                OA
+              </span>
+            )}
           </div>
         </header>
 

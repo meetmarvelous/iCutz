@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   nairaToKobo,
   type AccountStatus,
@@ -305,6 +305,8 @@ interface AdminContextValue {
   isLiveApiMode: boolean;
   adminToken: string;
   setAdminToken: (token: string) => void;
+  signInAdmin: (payload: { email: string; phone: string; password: string }) => Promise<void>;
+  signOutAdmin: () => void;
   globalSearch: string;
   setGlobalSearch: (q: string) => void;
   globalCommissionPct: number;
@@ -336,14 +338,76 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
 
   const setAdminToken = useCallback((token: string) => {
     setAdminTokenState(token);
+    if (typeof window !== 'undefined') {
+      if (token) window.sessionStorage.setItem('icutz_admin_jwt', token);
+      else window.sessionStorage.removeItem('icutz_admin_jwt');
+    }
   }, []);
-  const [globalCommissionPct, setGlobalCommissionPct] = useState(15);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const saved = window.sessionStorage.getItem('icutz_admin_jwt');
+    if (saved) setAdminTokenState(saved);
+  }, []);
+
+  const signInAdmin = useCallback(
+    async (payload: { email: string; phone: string; password: string }) => {
+      const res = await adminApiClient.signIn(payload);
+      if (!res.accessToken) {
+        throw new Error('Admin account requires verified phone or valid credentials.');
+      }
+      setAdminToken(res.accessToken);
+    },
+    [setAdminToken],
+  );
+
+  const signOutAdmin = useCallback(() => {
+    setAdminToken('');
+  }, [setAdminToken]);
+  const [globalCommissionPct, setGlobalCommissionPctState] = useState(15);
   const [kycQueue, setKycQueue] = useState<BarberKycApplication[]>(INITIAL_KYC_QUEUE);
   const [bookings, setBookings] = useState<AdminBookingRow[]>(INITIAL_BOOKINGS);
   const [services, setServices] = useState<ServiceCatalogItem[]>(INITIAL_SERVICES);
   const [payouts, setPayouts] = useState<PayoutLedgerEntry[]>(INITIAL_PAYOUTS);
   const [cities, setCities] = useState<CityConfig[]>(INITIAL_CITIES);
   const [users, setUsers] = useState<AdminManagedUser[]>(INITIAL_USERS);
+
+  const setGlobalCommissionPct = useCallback(
+    (pct: number) => {
+      setGlobalCommissionPctState(pct);
+      if (isLiveApiMode && adminToken) {
+        adminApiClient.updateGlobalCommission(adminToken, Math.round(pct * 100)).catch(() => {});
+      }
+    },
+    [isLiveApiMode, adminToken],
+  );
+
+  // Hydrate all admin data from live API when configured and authenticated
+  useEffect(() => {
+    if (!isLiveApiMode || !adminToken) return;
+    let active = true;
+
+    Promise.allSettled([
+      adminApiClient.fetchServices(adminToken),
+      adminApiClient.fetchCities(adminToken),
+      adminApiClient.fetchPayouts(adminToken),
+    ]).then(([svcRes, cityRes, payoutRes]) => {
+      if (!active) return;
+      if (svcRes.status === 'fulfilled' && Array.isArray(svcRes.value) && svcRes.value.length > 0) {
+        setServices(svcRes.value as ServiceCatalogItem[]);
+      }
+      if (cityRes.status === 'fulfilled' && Array.isArray(cityRes.value) && cityRes.value.length > 0) {
+        setCities(cityRes.value as CityConfig[]);
+      }
+      if (payoutRes.status === 'fulfilled' && Array.isArray(payoutRes.value) && payoutRes.value.length > 0) {
+        setPayouts(payoutRes.value as PayoutLedgerEntry[]);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [isLiveApiMode, adminToken]);
 
   const approveKyc = useCallback(
     (kycId: string) => {
@@ -399,68 +463,121 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
     );
   }, []);
 
-  const upsertService = useCallback((item: ServiceCatalogItem) => {
-    setServices((prev) => {
-      const exists = prev.some((s) => s.id === item.id);
-      if (exists) return prev.map((s) => (s.id === item.id ? item : s));
-      return [...prev, item];
-    });
-  }, []);
+  const upsertService = useCallback(
+    (item: ServiceCatalogItem) => {
+      setServices((prev) => {
+        const exists = prev.some((s) => s.id === item.id);
+        if (exists) return prev.map((s) => (s.id === item.id ? item : s));
+        return [...prev, item];
+      });
+      if (isLiveApiMode && adminToken) {
+        adminApiClient
+          .upsertService(adminToken, {
+            name: item.name,
+            category: item.category,
+            description: item.description,
+            basePriceKobo: item.basePriceKobo,
+            durationMinutes: item.durationMinutes,
+            isActive: item.isActive,
+          })
+          .catch(() => {});
+      }
+    },
+    [isLiveApiMode, adminToken],
+  );
 
-  const markPayoutPaid = useCallback((payoutId: string) => {
-    setPayouts((prev) =>
-      prev.map((p) =>
-        p.id === payoutId
-          ? { ...p, status: 'PAID', lastSettledAtIso: new Date().toISOString() }
-          : p,
-      ),
-    );
-  }, []);
+  const markPayoutPaid = useCallback(
+    (payoutId: string) => {
+      const entry = payouts.find((p) => p.id === payoutId);
+      setPayouts((prev) =>
+        prev.map((p) =>
+          p.id === payoutId
+            ? { ...p, status: 'PAID', lastSettledAtIso: new Date().toISOString() }
+            : p,
+        ),
+      );
+      if (isLiveApiMode && adminToken && entry) {
+        adminApiClient.settlePayoutBatch(adminToken, entry.barberId, 'admin').catch(() => {});
+      }
+    },
+    [isLiveApiMode, adminToken, payouts],
+  );
 
-  const toggleCityActive = useCallback((cityId: string) => {
-    setCities((prev) =>
-      prev.map((c) => (c.id === cityId ? { ...c, isActive: !c.isActive } : c)),
-    );
-  }, []);
+  const toggleCityActive = useCallback(
+    (cityId: string) => {
+      setCities((prev) =>
+        prev.map((c) => (c.id === cityId ? { ...c, isActive: !c.isActive } : c)),
+      );
+      if (isLiveApiMode && adminToken) {
+        adminApiClient.toggleCity(adminToken, cityId).catch(() => {});
+      }
+    },
+    [isLiveApiMode, adminToken],
+  );
 
-  const addCity = useCallback((name: string, areasCsv: string, defaultHomeFeeNgn: number) => {
-    const areas = areasCsv
-      .split(',')
-      .map((a) => a.trim())
-      .filter(Boolean);
-    setCities((prev) => [
-      ...prev,
-      {
-        id: `city-${Date.now()}`,
-        name: name.trim(),
-        areas,
-        isActive: true,
-        defaultHomeSurchargeKobo: nairaToKobo(defaultHomeFeeNgn),
-      },
-    ]);
-  }, []);
+  const addCity = useCallback(
+    (name: string, areasCsv: string, defaultHomeFeeNgn: number) => {
+      const areas = areasCsv
+        .split(',')
+        .map((a) => a.trim())
+        .filter(Boolean);
+      setCities((prev) => [
+        ...prev,
+        {
+          id: `city-${Date.now()}`,
+          name: name.trim(),
+          areas,
+          isActive: true,
+          defaultHomeSurchargeKobo: nairaToKobo(defaultHomeFeeNgn),
+        },
+      ]);
+      if (isLiveApiMode && adminToken) {
+        adminApiClient.createCity(adminToken, { name: name.trim(), areas, defaultHomeFeeNgn }).catch(() => {});
+      }
+    },
+    [isLiveApiMode, adminToken],
+  );
 
-  const toggleUserSuspend = useCallback((userId: string) => {
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.id === userId
-          ? { ...u, status: u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' }
-          : u,
-      ),
-    );
-  }, []);
+  const toggleUserSuspend = useCallback(
+    (userId: string) => {
+      const target = users.find((u) => u.id === userId);
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === userId
+            ? { ...u, status: u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' }
+            : u,
+        ),
+      );
+      if (isLiveApiMode && adminToken && target) {
+        const call =
+          target.status === 'ACTIVE'
+            ? adminApiClient.suspendUser(adminToken, userId)
+            : adminApiClient.unsuspendUser(adminToken, userId);
+        call.catch(() => {});
+      }
+    },
+    [isLiveApiMode, adminToken, users],
+  );
 
-  const setBarberCommissionOverride = useCallback((userId: string, bps?: number) => {
-    setUsers((prev) =>
-      prev.map((u) => (u.id === userId ? { ...u, commissionOverrideBps: bps } : u)),
-    );
-  }, []);
+  const setBarberCommissionOverride = useCallback(
+    (userId: string, bps?: number) => {
+      setUsers((prev) =>
+        prev.map((u) => (u.id === userId ? { ...u, commissionOverrideBps: bps } : u)),
+      );
+      if (isLiveApiMode && adminToken) {
+        adminApiClient.setBarberCommission(adminToken, userId, bps ?? null).catch(() => {});
+      }
+    },
+    [isLiveApiMode, adminToken],
+  );
 
   const value = useMemo(
     () => ({
       isLiveApiMode,
       adminToken,
       setAdminToken,
+      signInAdmin,
+      signOutAdmin,
       globalSearch,
       setGlobalSearch,
       globalCommissionPct,
@@ -486,6 +603,8 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
       isLiveApiMode,
       adminToken,
       setAdminToken,
+      signInAdmin,
+      signOutAdmin,
       globalSearch,
       globalCommissionPct,
       kycQueue,
