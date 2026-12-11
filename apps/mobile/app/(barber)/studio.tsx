@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Calendar, Clock, Home, KeyRound, MapPin, ShieldAlert, X } from 'lucide-react-native';
 import {
@@ -99,6 +99,8 @@ export default function BarberStudioScreen() {
   };
 
   const isPendingKyc = session?.role === 'BARBER_PENDING';
+  const { width } = useWindowDimensions();
+  const isWide = width >= 768;
 
   return (
     <ScreenShell
@@ -152,36 +154,80 @@ export default function BarberStudioScreen() {
         </View>
       ) : null}
 
-      {/* 3 Compact Metric Cards */}
-      <View className="flex-row gap-2">
-        <View className="flex-1 bg-surface-container border border-outline rounded-md p-3 justify-between gap-2">
-          <Text className="text-xs text-on-surface-variant">Total Earnings</Text>
-          <Text
-            className="font-semibold text-base text-on-surface"
-            style={{ fontVariant: ['tabular-nums'] }}
-          >
-            ₦142,500
-          </Text>
+      {/* Responsive Metrics: 1+2 hierarchy on mobile (<768px), 3-column on wide screens */}
+      {isWide ? (
+        <View className="flex-row gap-2.5">
+          <View className="flex-1 bg-surface-container border border-outline rounded-md p-3.5 justify-between gap-2">
+            <Text className="text-xs text-on-surface-variant">Total Earnings</Text>
+            <Text
+              className="font-semibold text-base text-on-surface"
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
+              ₦142,500
+            </Text>
+          </View>
+          <View className="flex-1 bg-surface-container border border-outline rounded-md p-3.5 justify-between gap-2">
+            <Text className="text-xs text-on-surface-variant">Completed Jobs</Text>
+            <Text
+              className="font-semibold text-base text-on-surface"
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
+              {completedCount}
+            </Text>
+          </View>
+          <View className="flex-1 bg-surface-container border border-outline rounded-md p-3.5 justify-between gap-2">
+            <Text className="text-xs text-on-surface-variant">Pending Payouts</Text>
+            <Text
+              className="font-semibold text-base text-on-surface"
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
+              {formatNairaFromKobo(pendingPayoutKobo)}
+            </Text>
+          </View>
         </View>
-        <View className="flex-1 bg-surface-container border border-outline rounded-md p-3 justify-between gap-2">
-          <Text className="text-xs text-on-surface-variant">Completed Jobs</Text>
-          <Text
-            className="font-semibold text-base text-on-surface"
-            style={{ fontVariant: ['tabular-nums'] }}
-          >
-            {completedCount}
-          </Text>
+      ) : (
+        <View className="gap-2.5">
+          <View className="bg-surface-container border border-outline rounded-md p-4 flex-row items-center justify-between gap-3">
+            <View className="gap-0.5 min-w-0 flex-1">
+              <Text className="text-xs text-on-surface-variant">Total Earnings</Text>
+              <Text
+                numberOfLines={1}
+                className="font-bold text-2xl text-on-surface"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
+                ₦142,500
+              </Text>
+            </View>
+            <StatusBadge label="Lifetime Net" />
+          </View>
+          <View className="flex-row gap-2.5">
+            <View className="flex-1 min-w-0 bg-surface-container border border-outline rounded-md p-3.5 gap-1">
+              <Text numberOfLines={1} className="text-xs text-on-surface-variant">
+                Completed Jobs
+              </Text>
+              <Text
+                numberOfLines={1}
+                className="font-semibold text-lg text-on-surface"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
+                {completedCount}
+              </Text>
+            </View>
+            <View className="flex-1 min-w-0 bg-surface-container border border-outline rounded-md p-3.5 gap-1">
+              <Text numberOfLines={1} className="text-xs text-on-surface-variant">
+                Pending Payouts
+              </Text>
+              <Text
+                numberOfLines={1}
+                className="font-semibold text-lg text-on-surface"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
+                {formatNairaFromKobo(pendingPayoutKobo)}
+              </Text>
+            </View>
+          </View>
         </View>
-        <View className="flex-1 bg-surface-container border border-outline rounded-md p-3 justify-between gap-2">
-          <Text className="text-xs text-on-surface-variant">Pending Payouts</Text>
-          <Text
-            className="font-semibold text-base text-on-surface"
-            style={{ fontVariant: ['tabular-nums'] }}
-          >
-            {formatNairaFromKobo(pendingPayoutKobo)}
-          </Text>
-        </View>
-      </View>
+      )}
 
       {/* Incoming Requests */}
       <View className="gap-3">
@@ -240,13 +286,15 @@ export default function BarberStudioScreen() {
                   </View>
 
                   {/* Neighbourhood Badge — exact address masked before CONFIRMED */}
-                  <View className="pt-3 border-t border-outline flex-row items-center justify-between gap-2">
+                  <View className="pt-3 border-t border-outline gap-1.5">
                     <StatusBadge
                       label={`${req.deliveryMode === 'HOME' ? 'Home Service' : 'Salon'} · ${req.neighbourhood}`}
                       leftIcon={<Home size={13} color="#B45309" />}
                     />
                     <Text className="text-xs text-on-surface-variant">
-                      {showExactAddress ? req.homeStreetAddress : 'Address hidden'}
+                      {showExactAddress
+                        ? req.homeStreetAddress
+                        : 'Exact home address stays hidden until accepted'}
                     </Text>
                   </View>
 

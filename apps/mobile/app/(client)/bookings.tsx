@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Image, Modal, Pressable, Text, View } from 'react-native';
-import { Calendar, CheckCircle2, Clock, MapPin, Star, X } from 'lucide-react-native';
+import { Calendar, CheckCircle2, Clock, MapPin, MoreHorizontal, Star, X } from 'lucide-react-native';
 import {
   calculateCancellationSettlement,
   formatNairaFromKobo,
@@ -14,6 +14,7 @@ import {
   BottomSheetModal,
   EmptyState,
   FilterBar,
+  IconButton,
   ScreenShell,
   SegmentedTabs,
   StatusBadge,
@@ -39,6 +40,7 @@ export default function ClientBookingsScreen() {
   // Dispute modal state
   const [disputeTarget, setDisputeTarget] = useState<BookingRecord | null>(null);
   const [disputeReason, setDisputeReason] = useState('');
+  const [menuBooking, setMenuBooking] = useState<BookingRecord | null>(null);
 
   const upcomingBookings = useMemo(
     () =>
@@ -224,7 +226,7 @@ export default function ClientBookingsScreen() {
                 ) : null}
 
                 {booking.status === 'CONFIRMED' || booking.status === 'PENDING_ACCEPTANCE' ? (
-                  <View className="flex-row gap-2">
+                  <View className="flex-row items-center gap-2">
                     <View className="flex-1">
                       <AppButton
                         label="Cancel Booking"
@@ -234,14 +236,12 @@ export default function ClientBookingsScreen() {
                       />
                     </View>
                     {booking.status === 'CONFIRMED' ? (
-                      <View className="flex-1">
-                        <AppButton
-                          label="Flag Dispute"
-                          variant="ghost"
-                          size="sm"
-                          onPress={() => setDisputeTarget(booking)}
-                        />
-                      </View>
+                      <IconButton
+                        accessibilityLabel="More booking options"
+                        onPress={() => setMenuBooking(booking)}
+                      >
+                        <MoreHorizontal size={18} color="#111111" />
+                      </IconButton>
                     ) : null}
                   </View>
                 ) : null}
@@ -396,6 +396,27 @@ export default function ClientBookingsScreen() {
         {reviewError ? <Text className="text-xs text-error">{reviewError}</Text> : null}
 
         <AppButton label="Submit Review" onPress={handleSubmitReview} />
+      </BottomSheetModal>
+
+      {/* Booking Secondary Actions Sheet */}
+      <BottomSheetModal
+        visible={Boolean(menuBooking)}
+        onClose={() => setMenuBooking(null)}
+        title={`Booking ${menuBooking?.referenceCode ?? ''}`}
+      >
+        <Text className="text-xs text-on-surface-variant">
+          Need help with this appointment? Flagging an issue freezes barber payout for Admin review.
+        </Text>
+        <AppButton
+          label="Flag Dispute / Report Issue"
+          variant="danger"
+          onPress={() => {
+            const target = menuBooking;
+            setMenuBooking(null);
+            if (target) setDisputeTarget(target);
+          }}
+        />
+        <AppButton label="Close" variant="secondary" onPress={() => setMenuBooking(null)} />
       </BottomSheetModal>
 
       {/* Dispute Modal */}

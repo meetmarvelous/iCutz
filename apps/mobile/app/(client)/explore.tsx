@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BadgeCheck, Bell, ChevronDown, MapPin, Star, X } from 'lucide-react-native';
+import { BadgeCheck, Bell, ChevronDown, MapPin, SlidersHorizontal, Star, X } from 'lucide-react-native';
 import { formatNairaFromKobo } from '@icutz/shared';
-import { AppButton, AppHeader, Chip, EmptyState, FilterBar, IconButton, ScreenShell } from '@/components/ui';
+import { AppButton, AppHeader, BottomSheetModal, Chip, EmptyState, FilterBar, IconButton, ScreenShell } from '@/components/ui';
 import { getBarberAvatarSource } from '@/lib/avatars';
 import { useAppStore } from '@/store/app-store';
 
@@ -23,8 +23,13 @@ export default function ClientExploreScreen() {
 
   const [activeFilter, setActiveFilter] = useState<FilterChipKey>('all');
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
-  const [cityModalOpen, setCityModalOpen] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const { width } = useWindowDimensions();
+  const isWide = width >= 768;
+
+  const activeFilterCount =
+    (activeFilter !== 'all' ? 1 : 0) + (selectedServiceId ? 1 : 0);
 
   const filteredBarbers = useMemo(() => {
     return barbers.filter((barber) => {
@@ -64,27 +69,56 @@ export default function ClientExploreScreen() {
       header={
         <AppHeader
           title="Explore"
-          subtitle="Verified barbers near you"
+          subtitle={`${selectedCityName}, ${selectedAreaName}`}
           rightSlot={
             <View className="flex-row items-center gap-2">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Change city and area"
-                onPress={() => setCityModalOpen(true)}
-                hitSlop={6}
-                style={({ pressed }) => (pressed ? { opacity: 0.8 } : undefined)}
-                className="min-h-[38px] flex-row items-center gap-1.5 rounded-full bg-surface-container border border-outline px-3 py-1.5"
-              >
-                <MapPin size={14} color="#B45309" />
-                <Text
-                  numberOfLines={1}
-                  className="text-xs text-on-surface"
-                  style={{ fontFamily: 'PlusJakartaSans_500Medium' }}
+              {isWide ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Change city and area"
+                  onPress={() => setFilterSheetOpen(true)}
+                  hitSlop={6}
+                  style={({ pressed }) => (pressed ? { opacity: 0.8 } : undefined)}
+                  className="min-h-[40px] flex-row items-center gap-1.5 rounded-full bg-surface-container border border-outline px-3.5 py-2"
                 >
-                  {selectedCityName}, {selectedAreaName}
-                </Text>
-                <ChevronDown size={14} color="#6B7280" />
-              </Pressable>
+                  <MapPin size={14} color="#B45309" />
+                  <Text
+                    numberOfLines={1}
+                    className="text-xs text-on-surface"
+                    style={{ fontFamily: 'PlusJakartaSans_500Medium' }}
+                  >
+                    {selectedCityName}, {selectedAreaName}
+                  </Text>
+                  <ChevronDown size={14} color="#6B7280" />
+                </Pressable>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Filters and location"
+                  onPress={() => setFilterSheetOpen(true)}
+                  hitSlop={6}
+                  style={({ pressed }) => (pressed ? { opacity: 0.8 } : undefined)}
+                  className={`min-h-[40px] flex-row items-center gap-1.5 rounded-full border px-3.5 py-2 ${
+                    activeFilterCount > 0
+                      ? 'bg-primary border-primary'
+                      : 'bg-surface-container border-outline'
+                  }`}
+                >
+                  <SlidersHorizontal
+                    size={15}
+                    color={activeFilterCount > 0 ? '#FFFFFF' : '#111111'}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    className={`text-xs ${
+                      activeFilterCount > 0 ? 'text-on-primary' : 'text-on-surface'
+                    }`}
+                    style={{ fontFamily: 'PlusJakartaSans_500Medium' }}
+                  >
+                    {activeFilterCount > 0 ? `Filters (${activeFilterCount})` : 'Filters'}
+                  </Text>
+                </Pressable>
+              )}
 
               <IconButton accessibilityLabel="Notifications" onPress={() => setAlertsOpen(true)}>
                 <Bell size={18} color="#111111" />
@@ -92,44 +126,46 @@ export default function ClientExploreScreen() {
             </View>
           }
           bottomSlot={
-            <FilterBar>
-              <Chip
-                label="All Services"
-                selected={activeFilter === 'all' && !selectedServiceId}
-                onPress={() => {
-                  setActiveFilter('all');
-                  setSelectedServiceId(null);
-                }}
-              />
-              <Chip
-                label="Location"
-                selected={activeFilter === 'location'}
-                onPress={() => setActiveFilter(activeFilter === 'location' ? 'all' : 'location')}
-              />
-              <Chip
-                label="Availability"
-                selected={activeFilter === 'availability'}
-                onPress={() =>
-                  setActiveFilter(activeFilter === 'availability' ? 'all' : 'availability')
-                }
-              />
-              <Chip
-                label="Rating 4.8+"
-                selected={activeFilter === 'rating'}
-                onPress={() => setActiveFilter(activeFilter === 'rating' ? 'all' : 'rating')}
-                leftIcon={
-                  <Star
-                    size={13}
-                    color={activeFilter === 'rating' ? '#FFFFFF' : '#B45309'}
-                    fill="#B45309"
-                  />
-                }
-              />
-            </FilterBar>
+            isWide ? (
+              <FilterBar>
+                <Chip
+                  label="All Services"
+                  selected={activeFilter === 'all' && !selectedServiceId}
+                  onPress={() => {
+                    setActiveFilter('all');
+                    setSelectedServiceId(null);
+                  }}
+                />
+                <Chip
+                  label="Location"
+                  selected={activeFilter === 'location'}
+                  onPress={() => setActiveFilter(activeFilter === 'location' ? 'all' : 'location')}
+                />
+                <Chip
+                  label="Availability"
+                  selected={activeFilter === 'availability'}
+                  onPress={() =>
+                    setActiveFilter(activeFilter === 'availability' ? 'all' : 'availability')
+                  }
+                />
+                <Chip
+                  label="Rating 4.8+"
+                  selected={activeFilter === 'rating'}
+                  onPress={() => setActiveFilter(activeFilter === 'rating' ? 'all' : 'rating')}
+                  leftIcon={
+                    <Star
+                      size={13}
+                      color={activeFilter === 'rating' ? '#FFFFFF' : '#B45309'}
+                      fill="#B45309"
+                    />
+                  }
+                />
+              </FilterBar>
+            ) : undefined
           }
         />
       }
-      contentContainerClassName="pt-4 pb-6 gap-7"
+      contentContainerClassName="pt-4 pb-6 gap-6"
     >
       {/* Horizontal Services Strip */}
       <View className="gap-3">
@@ -272,51 +308,97 @@ export default function ClientExploreScreen() {
         )}
       </View>
 
-      {/* City / Neighbourhood Modal */}
-      <Modal
-        visible={cityModalOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setCityModalOpen(false)}
+      {/* Filters & Location Bottom Sheet */}
+      <BottomSheetModal
+        visible={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        title="Filters & Location"
       >
-        <View className="flex-1 justify-end bg-black/40">
-          <View className="bg-surface-container rounded-t-2xl p-5 gap-4 max-h-[75%]">
-            <View className="flex-row items-center justify-between">
-              <Text className="font-semibold text-lg text-on-surface">Select Location</Text>
-              <IconButton accessibilityLabel="Close" onPress={() => setCityModalOpen(false)}>
-                <X size={18} color="#111111" />
-              </IconButton>
-            </View>
-            <ScrollView className="gap-4" keyboardShouldPersistTaps="handled">
-              {cities
-                .filter((c) => c.isActive)
-                .map((city) => (
-                  <View key={city.id} className="gap-2 pb-4">
-                    <Text className="font-semibold text-sm text-on-surface">{city.name}</Text>
-                    <View className="flex-row flex-wrap gap-2">
-                      {city.areas.map((area) => {
-                        const shortArea = area.split(' ')[0];
-                        const isSelected =
-                          selectedCityName === city.name && selectedAreaName === shortArea;
-                        return (
-                          <Chip
-                            key={area}
-                            label={area}
-                            selected={isSelected}
-                            onPress={() => {
-                              setLocationFilter(city.name, shortArea);
-                              setCityModalOpen(false);
-                            }}
-                          />
-                        );
-                      })}
-                    </View>
-                  </View>
-                ))}
-            </ScrollView>
+        <View className="gap-2.5">
+          <Text className="font-semibold text-sm text-on-surface">Quick Filters</Text>
+          <View className="flex-row flex-wrap gap-2">
+            <Chip
+              label="All Services"
+              selected={activeFilter === 'all' && !selectedServiceId}
+              onPress={() => {
+                setActiveFilter('all');
+                setSelectedServiceId(null);
+              }}
+            />
+            <Chip
+              label="My Area Only"
+              selected={activeFilter === 'location'}
+              onPress={() => setActiveFilter(activeFilter === 'location' ? 'all' : 'location')}
+            />
+            <Chip
+              label="Available Today"
+              selected={activeFilter === 'availability'}
+              onPress={() =>
+                setActiveFilter(activeFilter === 'availability' ? 'all' : 'availability')
+              }
+            />
+            <Chip
+              label="Rating 4.8+"
+              selected={activeFilter === 'rating'}
+              onPress={() => setActiveFilter(activeFilter === 'rating' ? 'all' : 'rating')}
+              leftIcon={
+                <Star
+                  size={13}
+                  color={activeFilter === 'rating' ? '#FFFFFF' : '#B45309'}
+                  fill="#B45309"
+                />
+              }
+            />
           </View>
         </View>
-      </Modal>
+
+        <View className="gap-3 pt-2 border-t border-outline">
+          <Text className="font-semibold text-sm text-on-surface">City &amp; Neighbourhood</Text>
+          {cities
+            .filter((c) => c.isActive)
+            .map((city) => (
+              <View key={city.id} className="gap-2">
+                <Text className="text-xs font-medium text-on-surface-variant">{city.name}</Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {city.areas.map((area) => {
+                    const shortArea = area.split(' ')[0];
+                    const isSelected =
+                      selectedCityName === city.name && selectedAreaName === shortArea;
+                    return (
+                      <Chip
+                        key={area}
+                        label={area}
+                        selected={isSelected}
+                        onPress={() => setLocationFilter(city.name, shortArea)}
+                      />
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
+        </View>
+
+        <View className="flex-row gap-2 pt-2">
+          <View className="flex-1">
+            <AppButton
+              label="Reset"
+              variant="secondary"
+              size="sm"
+              onPress={() => {
+                clearFilters();
+                setFilterSheetOpen(false);
+              }}
+            />
+          </View>
+          <View className="flex-1">
+            <AppButton
+              label={`Show ${filteredBarbers.length} Barbers`}
+              size="sm"
+              onPress={() => setFilterSheetOpen(false)}
+            />
+          </View>
+        </View>
+      </BottomSheetModal>
 
       {/* Notifications Modal */}
       <Modal

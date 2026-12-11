@@ -247,40 +247,42 @@ export default function BarberProfileScreen() {
           })}
         </FilterBar>
 
-        <View className="px-5 flex-row flex-wrap gap-2">
+        <View className="px-4 flex-row flex-wrap">
           {barber.availableSlots.map((slot) => {
             const isSelected = selectedSlotId === slot.id && !slot.isBooked;
             return (
-              <Pressable
-                key={slot.id}
-                disabled={slot.isBooked}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: slot.isBooked, selected: isSelected }}
-                onPress={() => {
-                  setSelectedSlotId(slot.id);
-                  setShowSlotWarning(false);
-                }}
-                className={`w-[31%] rounded-full py-2.5 px-2 items-center justify-center border ${
-                  slot.isBooked
-                    ? 'bg-surface border-outline opacity-50'
-                    : isSelected
-                      ? 'bg-primary border-primary'
-                      : 'bg-surface-container border-outline'
-                }`}
-              >
-                <Text
-                  className={`font-medium text-xs ${
+              <View key={slot.id} className="w-1/3 p-1">
+                <Pressable
+                  disabled={slot.isBooked}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: slot.isBooked, selected: isSelected }}
+                  onPress={() => {
+                    setSelectedSlotId(slot.id);
+                    setShowSlotWarning(false);
+                  }}
+                  className={`min-h-[40px] rounded-full py-2 px-2 items-center justify-center border ${
                     slot.isBooked
-                      ? 'text-on-surface-variant line-through'
+                      ? 'bg-surface border-outline opacity-50'
                       : isSelected
-                        ? 'text-on-primary'
-                        : 'text-on-surface'
+                        ? 'bg-primary border-primary'
+                        : 'bg-surface-container border-outline'
                   }`}
-                  style={{ fontVariant: ['tabular-nums'] }}
                 >
-                  {slot.displayTime}
-                </Text>
-              </Pressable>
+                  <Text
+                    numberOfLines={1}
+                    className={`font-medium text-xs ${
+                      slot.isBooked
+                        ? 'text-on-surface-variant line-through'
+                        : isSelected
+                          ? 'text-on-primary'
+                          : 'text-on-surface'
+                    }`}
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
+                    {slot.displayTime}
+                  </Text>
+                </Pressable>
+              </View>
             );
           })}
         </View>

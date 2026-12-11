@@ -21,6 +21,7 @@ import {
   MOCK_CITIES,
   MOCK_SERVICES,
 } from '@/data/mock-data';
+import { isLiveApiConfigured, mobileApiClient } from '@/lib/api-client';
 import {
   buildPendingAcceptanceBooking,
   transitionAcceptBooking,
@@ -122,8 +123,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         { event, timestampIso: new Date().toISOString(), metadata },
         ...prev.slice(0, 99),
       ]);
+      if (isLiveApiConfigured()) {
+        mobileApiClient
+          .logAnalyticsEvent({ eventName: event, city: selectedCityName, metadata })
+          .catch(() => {});
+      }
     },
-    [],
+    [selectedCityName],
   );
 
   const beginAuth = useCallback(

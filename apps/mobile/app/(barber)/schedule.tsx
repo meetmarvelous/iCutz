@@ -100,46 +100,66 @@ export default function BarberScheduleScreen() {
         {draftHours.map((day) => (
           <View
             key={day.dayOfWeek}
-            className="bg-surface-container border border-outline rounded-md p-4 flex-row items-center justify-between gap-3"
+            className="bg-surface-container border border-outline rounded-md p-4 gap-3"
           >
-            <View className="flex-row items-center gap-3">
-              <Pressable
-                accessibilityRole="switch"
-                accessibilityState={{ checked: day.isOpen }}
-                onPress={() => toggleDayOpen(day.dayOfWeek)}
-                hitSlop={6}
-                className={`w-10 h-6 rounded-full justify-center px-1 ${
-                  day.isOpen ? 'bg-primary items-end' : 'bg-surface-container-high items-start'
+            <View className="flex-row items-center justify-between gap-3">
+              <View className="flex-row items-center gap-3 min-w-0 flex-1">
+                <Pressable
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: day.isOpen }}
+                  onPress={() => toggleDayOpen(day.dayOfWeek)}
+                  hitSlop={8}
+                  className={`w-11 h-6 rounded-full justify-center px-1 shrink-0 ${
+                    day.isOpen ? 'bg-primary items-end' : 'bg-surface-container-high items-start'
+                  }`}
+                >
+                  <View className="w-4 h-4 rounded-full bg-on-primary" />
+                </Pressable>
+                <Text numberOfLines={1} className="font-semibold text-sm text-on-surface">
+                  {day.dayLabel}
+                </Text>
+              </View>
+
+              <Text
+                className={`text-xs font-medium shrink-0 ${
+                  day.isOpen ? 'text-success' : 'text-on-surface-variant'
                 }`}
               >
-                <View className="w-4 h-4 rounded-full bg-on-primary" />
-              </Pressable>
-              <Text className="font-semibold text-sm text-on-surface w-24">{day.dayLabel}</Text>
+                {day.isOpen ? 'Open' : 'Closed'}
+              </Text>
             </View>
 
             {day.isOpen ? (
-              <View className="flex-row items-center gap-1.5">
+              <View className="flex-row items-center gap-2 pt-2 border-t border-outline">
                 <Pressable
                   onPress={() => cycleStartTime(day.dayOfWeek)}
-                  className="rounded-full bg-surface border border-outline px-2.5 py-1"
+                  hitSlop={4}
+                  className="flex-1 min-h-[38px] items-center justify-center rounded-full bg-surface border border-outline px-3 py-1.5"
                 >
-                  <Text className="text-xs font-medium text-on-surface" style={{ fontVariant: ['tabular-nums'] }}>
+                  <Text
+                    numberOfLines={1}
+                    className="text-xs font-medium text-on-surface"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
                     {day.startTime}
                   </Text>
                 </Pressable>
-                <Text className="text-xs text-on-surface-variant">–</Text>
+                <Text className="text-xs text-on-surface-variant">to</Text>
                 <Pressable
                   onPress={() => cycleEndTime(day.dayOfWeek)}
-                  className="rounded-full bg-surface border border-outline px-2.5 py-1"
+                  hitSlop={4}
+                  className="flex-1 min-h-[38px] items-center justify-center rounded-full bg-surface border border-outline px-3 py-1.5"
                 >
-                  <Text className="text-xs font-medium text-on-surface" style={{ fontVariant: ['tabular-nums'] }}>
+                  <Text
+                    numberOfLines={1}
+                    className="text-xs font-medium text-on-surface"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
                     {day.endTime}
                   </Text>
                 </Pressable>
               </View>
-            ) : (
-              <Text className="text-xs text-on-surface-variant">Closed</Text>
-            )}
+            ) : null}
           </View>
         ))}
       </View>
